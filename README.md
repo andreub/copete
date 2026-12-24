@@ -57,6 +57,7 @@ Requiere macOS 14 y Xcode 16 o posteriores.
 ```sh
 swift test                 # pruebas; usan portapapeles privados
 ./scripts/build-app.sh     # crea dist/Copete.app
+./scripts/reopen.sh        # cierra Copete y abre la última compilación
 ./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
 dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
 # con --demo: --theme=night, --show=preview|editor|settings|private|menu, --select=N
