@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if demo {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-                // For screenshots: --theme=night, --system=dark, --show=preview|editor|settings|private|menu, --queries=a,b, --no-focus
+                // For screenshots: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click, --queries=a,b, --no-focus
                 func option(_ name: String) -> String? {
                     CommandLine.arguments.first { $0.hasPrefix("--\(name)=") }.map { String($0.dropFirst(name.count + 3)) }
                 }
@@ -60,6 +60,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 case "editor": model.selectedClip.map(model.edit)
                 case "settings": showSettings()
                 case "private": model.privateMode = true
+                case "click":
+                    model.previewing = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.panel.clickPreview() }
                 case "menu": DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.panel.showContextMenu() }
                 default: break
                 }
@@ -119,6 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         editorWindow = window
+        guard panel.takesKeyboard else { return window.orderFrontRegardless() }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }

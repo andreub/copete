@@ -10,9 +10,17 @@ struct PreviewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let clip = model.selectedClip {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(clip.title).font(.headline).lineLimit(1).foregroundStyle(model.theme.heading)
-                    Text(details(clip)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(clip.title).font(.headline).lineLimit(1).foregroundStyle(model.theme.heading)
+                        Text(details(clip)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer()
+                    // The whole preview takes the click: see ClickPanel.
+                    Label("Clic para editar", systemImage: "pencil")
+                        .font(.caption)
+                        .foregroundStyle(model.theme.accent)
+                        .fixedSize()
                 }
                 .padding(12)
                 ThemeDivider(theme: model.theme)

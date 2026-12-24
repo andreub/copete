@@ -17,6 +17,26 @@ private final class KeyPanel: NSPanel {
     }
 }
 
+/// Reports clicks anywhere in it. The text and Quick Look views inside would otherwise keep them.
+private final class ClickPanel: NSPanel {
+    var onClick: (() -> Void)?
+    private var pressed = false
+
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown where !(contentView?.hitTest(event.locationInWindow) is NSScroller):
+            pressed = true
+        case .leftMouseUp where pressed:
+            pressed = false
+            if let contentView, contentView.frame.contains(event.locationInWindow) { onClick?() }
+        case .leftMouseDragged where pressed:
+            break
+        default:
+            super.sendEvent(event)
+        }
+    }
+}
+
 @MainActor
 final class PanelController: NSObject, NSWindowDelegate {
     static let size = NSSize(width: 380, height: 460)
@@ -27,7 +47,7 @@ final class PanelController: NSObject, NSWindowDelegate {
 
     private let model: AppModel
     private let panel: KeyPanel
-    private let preview: NSPanel
+    private let preview: ClickPanel
     private var outsideClicks: Any?
     private var closedAt = Date.distantPast
 
@@ -36,8 +56,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel = KeyPanel(contentRect: NSRect(origin: .zero, size: Self.size),
                          styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         // Borderless panels cannot become key, so the main panel keeps the keyboard.
-        preview = NSPanel(contentRect: NSRect(origin: .zero, size: Self.previewSize),
-                          styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        preview = ClickPanel(contentRect: NSRect(origin: .zero, size: Self.previewSize),
+                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         super.init()
         for window in [panel, preview] {
             window.level = .popUpMenu
@@ -49,6 +69,9 @@ final class PanelController: NSObject, NSWindowDelegate {
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         }
         panel.delegate = self
+        preview.onClick = { [weak self] in
+            if let clip = self?.model.selectedClip { self?.model.edit(clip) }
+        }
         panel.onKeyDown = { [weak self] in self?.handle($0) ?? false }
         model.previewChanged = { [weak self] in self?.updatePreview() }
         model.closePanel = { [weak self] in self?.close() }
@@ -116,6 +139,17 @@ final class PanelController: NSObject, NSWindowDelegate {
             guard let click, let down else { return }
             NSApp.postEvent(down, atStart: false)
             panel.sendEvent(click)
+        }
+    }
+
+    /// For demos: a click in the middle of the preview.
+    func clickPreview() {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            NSEvent.mouseEvent(
+                with: type, location: NSPoint(x: Self.previewSize.width / 2, y: Self.previewSize.height / 2),
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: preview.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ).map(preview.sendEvent)
         }
     }
 
