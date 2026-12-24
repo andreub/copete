@@ -42,16 +42,21 @@ final class AppModel: ObservableObject {
 
     private let store: ClipStore
     private let monitor: ClipboardMonitor
+    private let imageEditor: ImageEditor
     private let pasteboard: NSPasteboard
     private let defaults: UserDefaults
     private let thumbnails = NSCache<NSNumber, NSImage>()
     private let log = Logger(subsystem: "es.0xf1.copete", category: "app")
 
-    init(store: ClipStore, pasteboard: NSPasteboard, defaults: UserDefaults) {
+    init(store: ClipStore, pasteboard: NSPasteboard, defaults: UserDefaults, editFolder: URL) {
         self.store = store
         self.pasteboard = pasteboard
         self.defaults = defaults
         monitor = ClipboardMonitor(pasteboard: pasteboard)
+        imageEditor = ImageEditor(
+            folder: editFolder,
+            isAppRunning: { !NSRunningApplication.runningApplications(withBundleIdentifier: Self.previewApp).isEmpty },
+            open: Self.openInPreviewApp)
         defaults.register(defaults: ["limit": 500, "excluded": Self.passwordApps])
         privateMode = defaults.bool(forKey: "privateMode")
         plainText = defaults.bool(forKey: "plainText")
@@ -70,7 +75,8 @@ final class AppModel: ObservableObject {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
         return AppModel(store: try ClipStore(path: folder.appending(path: "clips.sqlite").path),
-                        pasteboard: .general, defaults: .standard)
+                        pasteboard: .general, defaults: .standard,
+                        editFolder: folder.appending(path: "Edits"))
     }
 
     /// Sample data in memory and a private pasteboard: real clips are never touched.
@@ -104,7 +110,8 @@ final class AppModel: ObservableObject {
         if let last = try store.all().last {
             try store.update(id: last.id, name: "Firma del correo", text: nil)
             try store.setPinned(true, id: last.id) }
-        return AppModel(store: store, pasteboard: .withUniqueName(), defaults: defaults)
+        return AppModel(store: store, pasteboard: .withUniqueName(), defaults: defaults,
+                        editFolder: URL.temporaryDirectory.appending(path: "copete-demo-edits"))
     }
 
     func start() {
@@ -113,6 +120,26 @@ final class AppModel: ObservableObject {
             perform { try self.store.add(clip, limit: self.limit) }
         }
         monitor.start()
+        imageEditor.onSave = { [weak self] id, image in
+            guard let self else { return }
+            thumbnails.removeObject(forKey: id as NSNumber)
+            perform { try self.store.replaceImage(id: id, with: image) }
+        }
+    }
+
+    /// Takes in the last changes and deletes the temporary files.
+    func stop() { imageEditor.stop() }
+
+    private static let previewApp = "com.apple.Preview"
+
+    private static func openInPreviewApp(_ file: URL, done: @escaping @MainActor () -> Void) {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: previewApp) else { return }
+        NSWorkspace.shared.open([file], withApplicationAt: app, configuration: .init()) { _, error in
+            Task { @MainActor in
+                if let error { NSAlert(error: error).runModal() }
+                done()
+            }
+        }
     }
 
     var results: [Clip] { ClipSearch.filter(clips, query: query) }
@@ -137,6 +164,9 @@ final class AppModel: ObservableObject {
         scrollTarget = selectedClip?.id
     }
 
+    /// What choosing a clip does with the current settings.
+    var clickVerb: String { directPaste && Paster.isAllowed ? "Pegar" : "Copiar" }
+
     func use(at index: Int, togglePlainText: Bool = false) {
         let results = results
         guard results.indices.contains(index) else { return }
@@ -159,6 +189,16 @@ final class AppModel: ObservableObject {
     }
 
     func togglePin(_ clip: Clip) { perform { try store.setPinned(!clip.pinned, id: clip.id) } }
+    /// Images open in Preview; the rest, in Copete's own editor.
+    func edit(_ clip: Clip) {
+        guard clip.imageSize != nil else { return openEditor(clip) }
+        closePanel()
+        perform {
+            guard let png = try store.image(id: clip.id) else { return }
+            try imageEditor.edit(clipID: clip.id, png: png, name: clip.title)
+        }
+    }
+
     func update(_ clip: Clip, name: String, text: String?) {
         perform { try store.update(id: clip.id, name: name, text: text) }
     }
@@ -232,6 +272,7 @@ final class AppModel: ObservableObject {
     private func reload() {
         do {
             clips = try store.all()
+            imageEditor.keepOnly(Set(clips.map(\.id)))
             selection = max(0, min(selection, results.count - 1))
         } catch {
             log.error("Store: \(String(describing: error), privacy: .public)")

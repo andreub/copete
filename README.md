@@ -12,7 +12,10 @@ dependencias ni conexiones de red.
 - **Botones al pasar el ratón por un clip:** vista previa, editar, fijar y borrar. Los clips fijados van arriba
   y no caducan.
 - **Vista previa:** también con la barra espaciadora (si no estás buscando) o ⌘Y. Los archivos usan Quick Look.
-- **Editar:** pon nombre a cualquier clip o cambia el texto (⌘E). El nombre también sirve para buscar.
+- **Clic derecho en un clip:** todas las acciones. Indica qué hace el clic normal y qué hace ⌥ clic.
+- **Editar (⌘E):** cambia el texto o el nombre de un clip. El nombre también sirve para buscar.
+- **Editar imágenes:** se abren en Vista Previa y el clip se actualiza cada vez que guardas (⌘S). Para ponerles
+  nombre: clic derecho › Cambiar nombre.
 - **Temas:** Sistema, Claro, Oscuro, Cardenal, Bosque, Noche y Papel, en Ajustes.
 - **Buscar:** escribe con el panel abierto. No importan las mayúsculas ni los acentos. «imagen» muestra solo
   las imágenes y los textos con esa palabra.
@@ -31,6 +34,8 @@ dependencias ni conexiones de red.
   ([nspasteboard.org](https://nspasteboard.org)), ni lo que se copia desde las apps excluidas.
 - El historial está **sin cifrar** en `~/Library/Application Support/Copete/clips.sqlite`, en una carpeta
   que solo puede leer tu usuario.
+- Mientras editas una imagen hay una copia temporal en la carpeta `Edits`, junto al historial. Se borra al cerrar
+  Vista Previa o al salir de Copete.
 - macOS puede pedir permiso para leer el portapapeles. Elige permitirlo siempre en
   Ajustes del Sistema › Privacidad y seguridad.
 
@@ -53,7 +58,7 @@ swift test                 # pruebas; usan portapapeles privados
 ./scripts/build-app.sh     # crea dist/Copete.app
 ./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
 dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
-# con --demo: --theme=night, --show=preview|editor|settings|private, --select=N
+# con --demo: --theme=night, --show=preview|editor|settings|private|menu, --select=N
 ```
 
 El script firma con tu certificado «Apple Development» si existe (o el de `COPETE_SIGN_IDENTITY`),

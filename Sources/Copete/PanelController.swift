@@ -89,6 +89,15 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// For screenshots: the context menu of the first clip.
+    func showFirstContextMenu() {
+        guard let event = NSEvent.mouseEvent(
+            with: .rightMouseDown, location: NSPoint(x: 150, y: Self.size.height - 68), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+            context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+        panel.sendEvent(event)
+    }
+
     private func updatePreview() {
         guard model.previewing, panel.isVisible, model.selectedClip != nil else {
             preview.orderOut(nil)
@@ -136,7 +145,7 @@ final class PanelController: NSObject, NSWindowDelegate {
             return true
         }
         if modifiers == .command, event.charactersIgnoringModifiers == "e", let clip = model.selectedClip {
-            model.openEditor(clip)
+            model.edit(clip)
             return true
         }
         if modifiers == [.command, .shift], event.charactersIgnoringModifiers?.lowercased() == "p" {

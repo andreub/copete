@@ -181,6 +181,24 @@ public final class ClipStore {
         }
     }
 
+    /// Keeps the name and the pin. Replaces any clip that already had the same image.
+    public func replaceImage(id: Int64, with image: CapturedImage) throws {
+        let hash = image.hash
+        try transaction {
+            let same = "text = '' AND image_hash = ? AND id <> ?"
+            try execute("""
+                UPDATE clips SET pinned = 1 WHERE id = ? AND image IS NOT NULL
+                    AND EXISTS (SELECT 1 FROM clips WHERE \(same) AND pinned = 1)
+                """, [.int(id), .text(hash), .int(id)])
+            try execute("DELETE FROM clips WHERE \(same)", [.text(hash), .int(id)])
+            try execute("""
+                UPDATE clips SET image_hash = ?, width = ?, height = ?, thumbnail = ?, image = ?
+                WHERE id = ? AND image IS NOT NULL
+                """, [.text(hash), .int(Int64(image.width)), .int(Int64(image.height)),
+                      .blob(image.thumbnail), .blob(image.png), .int(id)])
+        }
+    }
+
     public func delete(id: Int64) throws {
         try execute("DELETE FROM clips WHERE id = ?", [.int(id)])
     }

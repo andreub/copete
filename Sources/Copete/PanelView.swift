@@ -122,7 +122,7 @@ private struct ClipRow: View {
             Text(clip.title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             if hovering {
                 action("eye", "Vista previa (espacio)") { model.previewing.toggle() }
-                action("pencil", "Editar (⌘E)") { model.openEditor(clip) }
+                action("pencil", clip.imageSize == nil ? "Editar (⌘E)" : "Editar en Vista Previa (⌘E)") { model.edit(clip) }
                 action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? "Soltar" : "Fijar") { model.togglePin(clip) }
                 action("xmark", "Borrar") { model.delete(clip) }
             } else {
@@ -145,23 +145,40 @@ private struct ClipRow: View {
         .help(clip.imageSize == nil ? String(clip.text.prefix(1_000)) : clip.title)
         .contextMenu {
             if clip.imageSize != nil || !clip.files.isEmpty {
-                Button("Copiar") { model.use(clip) }
+                clickAction(model.clickVerb, "clic", "cursorarrow.click") { model.use(clip) }
             } else {
-                Button("Copiar con formato") { model.use(clip, togglePlainText: model.plainText) }
-                Button("Copiar sin formato") { model.use(clip, togglePlainText: !model.plainText) }
+                // The first one is always what a plain click does.
+                clickAction("\(model.clickVerb) \(model.plainText ? "sin" : "con") formato", "clic", "cursorarrow.click") {
+                    model.use(clip)
+                }
+                clickAction("\(model.clickVerb) \(model.plainText ? "con" : "sin") formato", "⌥ clic", "option") {
+                    model.use(clip, togglePlainText: true)
+                }
             }
             Divider()
             Button("Vista previa") {
                 model.selection = index
                 model.previewing = true
             }
-            Button("Editar…") { model.openEditor(clip) }
+            if clip.imageSize != nil {
+                Button("Editar en Vista Previa") { model.edit(clip) }
+                Button("Cambiar nombre…") { model.openEditor(clip) }
+            } else {
+                Button("Editar…") { model.openEditor(clip) }
+            }
             Button(clip.pinned ? "Soltar" : "Fijar") { model.togglePin(clip) }
             Button("Borrar", role: .destructive) { model.delete(clip) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { model.use(clip) }
+    }
+
+    /// A menu item that also says which click does the same.
+    private func clickAction(_ title: String, _ click: String, _ symbol: String,
+                             perform: @escaping () -> Void) -> some View {
+        Button(action: perform) { Label("\(title)  (\(click))", systemImage: symbol) }
+            .labelStyle(.titleAndIcon)
     }
 
     private func action(_ symbol: String, _ label: String, perform: @escaping () -> Void) -> some View {

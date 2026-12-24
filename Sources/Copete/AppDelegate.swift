@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if demo {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-                // For screenshots: --theme=night, --show=preview|editor|settings|private
+                // For screenshots: --theme=night, --show=preview|editor|settings|private|menu
                 func option(_ name: String) -> String? {
                     CommandLine.arguments.first { $0.hasPrefix("--\(name)=") }.map { String($0.dropFirst(name.count + 3)) }
                 }
@@ -51,14 +51,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 model.selection = option("select").flatMap { Int($0) } ?? 0
                 switch option("show") {
                 case "preview": model.previewing = true
-                case "editor": model.selectedClip.map(showEditor)
+                case "editor": model.selectedClip.map(model.edit)
                 case "settings": showSettings()
                 case "private": model.privateMode = true
+                case "menu": DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.panel.showFirstContextMenu() }
                 default: break
                 }
             }
         }
     }
+
+    func applicationWillTerminate(_ notification: Notification) { model?.stop() }
 
     private func applySettings() {
         let icon = StatusIcon.image(privateMode: model.privateMode)
