@@ -120,11 +120,14 @@ private struct ClipRow: View {
                     .fixedSize(horizontal: true, vertical: false)
             }
             Text(clip.title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                .help(clip.imageSize == nil ? String(clip.text.prefix(1_000)) : clip.title)
             if hovering {
-                action("eye", "Vista previa (espacio)") { model.previewing.toggle() }
-                action("pencil", clip.imageSize == nil ? "Editar (⌘E)" : "Editar en Vista Previa (⌘E)") { model.edit(clip) }
-                action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? "Soltar" : "Fijar") { model.togglePin(clip) }
-                action("xmark", "Borrar") { model.delete(clip) }
+                HStack(spacing: 2) {
+                    action("eye", "Vista previa (espacio)") { model.previewing.toggle() }
+                    action("pencil", clip.imageSize == nil ? "Editar (⌘E)" : "Editar en Vista Previa (⌘E)") { model.edit(clip) }
+                    action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? "Soltar" : "Fijar") { model.togglePin(clip) }
+                    action("xmark", "Borrar", destructive: true) { model.delete(clip) }
+                }
             } else {
                 if clip.pinned { Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary) }
                 if index < 10 {
@@ -142,7 +145,6 @@ private struct ClipRow: View {
             hovering = inside
             if inside { model.selection = index }
         }
-        .help(clip.imageSize == nil ? String(clip.text.prefix(1_000)) : clip.title)
         .contextMenu {
             if clip.imageSize != nil || !clip.files.isEmpty {
                 clickAction(model.clickVerb, "clic", "cursorarrow.click") { model.use(clip) }
@@ -181,11 +183,9 @@ private struct ClipRow: View {
             .labelStyle(.titleAndIcon)
     }
 
-    private func action(_ symbol: String, _ label: String, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) { Image(systemName: symbol).frame(width: 20, height: 24).contentShape(Rectangle()) }
-            .buttonStyle(.borderless)
-            .help(label)
-            .accessibilityLabel(label)
+    private func action(_ symbol: String, _ label: String, destructive: Bool = false,
+                        perform: @escaping () -> Void) -> some View {
+        RowButton(symbol: symbol, label: label, destructive: destructive, accent: model.theme.accent, perform: perform)
     }
 
     private var thumbnail: NSImage? { clip.imageSize == nil ? nil : model.thumbnail(of: clip) }

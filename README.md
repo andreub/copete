@@ -9,8 +9,8 @@ dependencias ni conexiones de red.
 2. Haz clic en el pájaro de la barra de menús.
 3. Haz clic en un clip: queda en el portapapeles, listo para ⌘V.
 
-- **Botones al pasar el ratón por un clip:** vista previa, editar, fijar y borrar. Los clips fijados van arriba
-  y no caducan.
+- **Botones al pasar el ratón por un clip:** vista previa, editar, fijar y borrar. Se resalta el que
+  vas a pulsar. Los clips fijados van arriba y no caducan.
 - **Vista previa:** también con la barra espaciadora (si no estás buscando) o ⌘Y. Los archivos usan Quick Look.
 - **Clic derecho en un clip:** todas las acciones. Indica qué hace el clic normal y qué hace ⌥ clic.
 - **Editar (⌘E):** cambia el texto o el nombre de un clip. El nombre también sirve para buscar.
