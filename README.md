@@ -1,25 +1,30 @@
 # Copete
 
+**English** · [Español](README.es.md)
+
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 
-Historial del portapapeles para la barra de menús de macOS. App nativa (Swift), sin
-dependencias ni conexiones de red.
+Clipboard history for the macOS menu bar. A native app (Swift) with no dependencies and no network connections.
+Its name is Spanish for the crest of a bird, like the one in the icon.
 
-![Panel de Copete con la vista previa de una imagen](docs/panel.png)
+![Copete's panel with the preview of an image](docs/panel.png)
 
-## Capturas
+> [!NOTE]
+> The app and the command line tool are only in Spanish for now. This page gives the Spanish label where you need it.
 
-Tema Blade Runner, que sigue el modo claro u oscuro del sistema:
+## Screenshots
 
-![Panel y vista previa con el tema Blade Runner](docs/blade-runner.png)
+The Blade Runner theme, which follows the light or dark mode of the system:
 
-| Modo privado | Ajustes |
+![Panel and preview with the Blade Runner theme](docs/blade-runner.png)
+
+| Private mode | Settings |
 |---|---|
-| ![Panel con el aviso de modo privado](docs/modo-privado.png) | ![Ventana de ajustes](docs/ajustes.png) |
+| ![Panel with the private mode notice](docs/modo-privado.png) | ![Settings window](docs/ajustes.png) |
 
-## Instalación
+## Installation
 
-No hay versión compilada: se compila en tu Mac con macOS 14 y Xcode 16 o posteriores.
+There is no compiled version: you build it on your Mac, with macOS 14 and Xcode 16 or later.
 
 ```sh
 git clone https://github.com/andreub/copete.git
@@ -28,104 +33,104 @@ cd copete
 open dist/Copete.app
 ```
 
-## Uso
+## Usage
 
-1. Copia texto, imágenes o archivos como siempre: Copete lo guarda.
-2. Haz clic en el pájaro de la barra de menús.
-3. Haz clic en un clip: queda en el portapapeles, listo para ⌘V.
+1. Copy text, images or files as usual: Copete saves them.
+2. Click the bird in the menu bar.
+3. Click a clip: it goes to the clipboard, ready for ⌘V.
 
-- **Botones al pasar el ratón por un clip:** vista previa, editar, fijar y borrar. Se resalta el que
-  vas a pulsar. Los clips fijados van arriba y no caducan.
-- **Vista previa:** también con la barra espaciadora (si no estás buscando) o ⌘Y. Los archivos usan Quick Look.
-  En Ajustes puedes hacer que salga siempre al abrir el panel.
-  Se oculta mientras una búsqueda no da resultados. Haz clic en ella para editar el clip.
-- **Clic derecho en un clip:** todas las acciones. Indica qué hace el clic normal y qué hace ⌥ clic.
-  Con el teclado: → (si no estás buscando) o ⌃↩ sobre el clip elegido; luego ↑ ↓ y ↩.
-- **Editar (⌘E):** cambia el texto o el nombre de un clip. El nombre también sirve para buscar.
-- **Editar imágenes:** se abren en Vista Previa y el clip se actualiza cada vez que guardas (⌘S). Para ponerles
-  nombre: clic derecho › Cambiar nombre.
-- **Temas:** Sistema, Claro, Oscuro, Cardenal, Bosque, Noche, Papel y
-  [Blade Runner](https://github.com/andreub/blade-runner.nvim) (claro u oscuro según el
-  sistema), en Ajustes.
-- **Buscar:** escribe con el panel abierto. No importan las mayúsculas ni los acentos. «imagen» muestra solo
-  las imágenes y los textos con esa palabra.
-- **Clic derecho en el icono:** modo privado, borrar historial, ajustes y salir.
-- **Teclado (opcional):** ↑ ↓ y ↩, ⌘1–⌘0 para los diez primeros, ⎋ para cerrar, ⇧⌘F para quitar el formato, ⇧⌘P para el
-  modo privado, ⇧⌘⌫ para borrar el historial (pide confirmación) y ⌘, para los ajustes (⎋ los cierra). En Ajustes puedes
-  activar un atajo global que abre el panel junto al cursor.
-- **Formato:** por defecto se conserva. «Sin formato» lo quita; ⌥ al elegir hace lo contrario.
-- **Pegar directamente:** opcional, en Ajustes. Necesita el permiso de Accesibilidad.
+- **Buttons when the mouse is over a clip:** preview, edit, pin and delete. The one you are about to click is
+  highlighted. Pinned clips stay at the top and never expire.
+- **Preview:** also with the space bar (when you are not searching) or ⌘Y. Files use Quick Look. A setting shows it
+  every time you open the panel. It hides while a search has no results. Click it to edit the clip.
+- **Right-click a clip:** every action. It says what a click and an ⌥ click do. From the keyboard: → (when you are not
+  searching) or ⌃↩ on the selected clip, then ↑ ↓ and ↩.
+- **Edit (⌘E):** change the text or the name of a clip. You can also search by name.
+- **Edit images:** they open in Preview, and the clip is updated every time you save (⌘S). To name an image:
+  right-click › *Cambiar nombre*.
+- **Themes:** System, Light, Dark, Cardinal, Forest, Night, Paper and
+  [Blade Runner](https://github.com/andreub/blade-runner.nvim) (light or dark, like the system), in the settings.
+- **Search:** type with the panel open. Case and accents do not matter. `imagen` shows only the images, and the texts
+  with that word.
+- **Right-click the icon:** private mode, clear history, settings and quit.
+- **Keyboard (optional):** ↑ ↓ and ↩, ⌘1–⌘0 for the first ten, ⎋ to close, ⇧⌘F for plain text, ⇧⌘P for private mode,
+  ⇧⌘⌫ to clear the history (it asks first) and ⌘, for the settings (⎋ closes them). In the settings you can turn on a
+  global shortcut that opens the panel next to the pointer.
+- **Formatting:** kept by default. *Sin formato* removes it; ⌥ when choosing a clip does the opposite.
+- **Paste directly:** optional, in the settings. It needs the Accessibility permission.
 
-## Línea de órdenes
+## Command line
 
-`./scripts/install-cli.sh` enlaza `copete` en `~/.local/bin` (o en la carpeta que le pases). Funciona con la app
-abierta o cerrada; si está abierta, se actualiza al momento.
+`./scripts/install-cli.sh` links `copete` into `~/.local/bin` (or the folder you give it). It works whether the app is
+open or closed; if it is open, it is updated at once.
 
 ```sh
-copete                         # el historial, con el número de cada clip; ▸ es lo que hay en el portapapeles
-copete 2                       # pone el clip 2 en el portapapeles (--plain: sin formato)
-copete list factura            # busca; -n 50 para ver más, --json para scripts
-copete get last                # escribe el clip más reciente; -o foto.png para una imagen
-git diff | copete add --name "Mi diff"
-copete pin 2                   # también unpin, rename y delete
-copete private                 # activa o desactiva el modo privado; también on, off y status
-copete open                    # abre el panel
-copete completion install      # autocompletado con el tabulador
+copete                         # the history, with the number of each clip; ▸ is what is on the clipboard
+copete 2                       # puts clip 2 on the clipboard (--plain: without formatting)
+copete list invoice            # searches; -n 50 to see more, --json for scripts
+copete get last                # writes the most recent clip; -o photo.png for an image
+git diff | copete add --name "My diff"
+copete pin 2                   # also unpin, rename and delete
+copete private                 # turns private mode on or off; also on, off and status
+copete open                    # opens the panel
+copete completion install      # completion with the Tab key
 ```
 
-El autocompletado sirve para zsh, bash y fish, y propone también tus clips. En zsh, `copete` y Tab
-avanza por el historial (⇧Tab retrocede) e Intro copia el elegido; con una letra, completa las órdenes. `install` detecta tu terminal y añade una
-línea a `.zshrc` o `.bash_profile` (en fish, crea un fichero); `copete completion zsh` solo escribe el script.
+Completion works in zsh, bash and fish, and offers your clips too. In zsh, `copete` and Tab steps through the history
+(⇧Tab goes back) and Return copies the chosen clip; after a letter, it completes the commands. `install` detects your
+shell and adds a line to `.zshrc` or `.bash_profile` (in fish, it creates a file); `copete completion zsh` only writes
+the script.
 
-El 1 es siempre el último clip copiado o usado, así que los números se mueven al copiar: mira la lista antes de borrar.
-Para scripts, `add` y `list --json` dan una referencia fija, que sirve igual que el número: `copete get id:22`.
+Number 1 is always the last clip copied or used, so the numbers move when you copy: check the list before deleting.
+For scripts, `add` and `list --json` give a fixed reference that works like the number: `copete get id:22`.
 
-`copete --help` lo explica todo. Las órdenes que cambian algo terminan con 0 si va bien, 1 si falla y 2 si están mal
-escritas. En modo privado, `add` no guarda nada.
+`copete --help` explains everything. Commands exit with 0 if all goes well, 1 if they fail and 2 if they are written
+wrong. In private mode, `add` saves nothing.
 
-## Modo privado y privacidad
+## Private mode and privacy
 
-- Con el **modo privado** (interruptor del panel, ⇧⌘P con el panel abierto o clic derecho en el icono)
-  no se guarda nada de lo que copies, tampoco al desactivarlo. El icono aparece tachado y el
-  modo se mantiene al reiniciar. Los clips anteriores siguen disponibles.
-- No se guarda lo que otras apps marcan como confidencial o temporal
-  ([nspasteboard.org](https://nspasteboard.org)), ni lo que se copia desde las apps excluidas.
-- El historial está **sin cifrar** en `~/Library/Application Support/Copete/clips.sqlite`, en una carpeta
-  que solo puede leer tu usuario.
-- Mientras editas una imagen hay una copia temporal en la carpeta `Edits`, junto al historial. Se borra al cerrar
-  Vista Previa o al salir de Copete.
-- macOS puede pedir permiso para leer el portapapeles. Elige permitirlo siempre en
-  Ajustes del Sistema › Privacidad y seguridad.
+- In **private mode** (the switch in the panel, ⇧⌘P with the panel open, or a right-click on the icon) nothing you copy
+  is saved, not even after you turn it off. The icon is crossed out, and the mode is kept after a restart. Earlier clips
+  are still available.
+- Copete does not save what other apps mark as confidential or temporary ([nspasteboard.org](https://nspasteboard.org)),
+  or what you copy from the excluded apps.
+- The history is **not encrypted**. It is in `~/Library/Application Support/Copete/clips.sqlite`, in a folder that only
+  your user can read.
+- While you edit an image there is a temporary copy in the `Edits` folder, next to the history. It is deleted when you
+  quit Preview or Copete.
+- macOS may ask for permission to read the clipboard. Choose to always allow it in System Settings › Privacy & Security.
 
-## Límites
+## Limits
 
-- Texto (con su formato RTF/HTML) hasta 1 MB e imágenes hasta 20 MB. Las imágenes se guardan como PNG, así que
-  un GIF pierde la animación.
-- Las imágenes sin fijar ocupan como máximo 500 MB en total; al superarlo se borran las más antiguas.
-- De los archivos se guarda la ruta, no el contenido: si mueves o borras el archivo, ese clip deja de servir.
-- Si una copia trae texto e imagen (por ejemplo, celdas de una hoja de cálculo), se guarda el texto.
-- La app de origen es la que estaba activa al detectar la copia, salvo que la app indique otra.
-- El portapapeles se consulta cada 0,5 s: si copias dos veces más rápido, se guarda la última.
+- Text (with its RTF/HTML formatting) up to 1 MB, and images up to 20 MB. Images are saved as PNG, so a GIF loses its
+  animation.
+- Images that are not pinned take 500 MB at most; beyond that, the oldest are deleted.
+- For files, the path is saved and not the content: if you move or delete the file, that clip stops working.
+- If a copy has both text and an image (for example, spreadsheet cells), the text is saved.
+- The source app is the one in front when the copy is detected, unless the app says otherwise.
+- The clipboard is checked every 0.5 s: if you copy twice faster than that, the last one is saved.
 
-## Desarrollo
+## Development
 
-Requiere macOS 14 y Xcode 16 o posteriores.
+It needs macOS 14 and Xcode 16 or later.
 
 ```sh
-swift test                 # pruebas; usan portapapeles privados
-./scripts/build-app.sh     # crea dist/Copete.app
-./scripts/reopen.sh        # cierra Copete y abre la última compilación
-./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
-dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
-# con --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys|settings-escape, --select=N, --queries=a,b, --no-focus
+swift test                 # tests; they use private pasteboards
+./scripts/build-app.sh     # creates dist/Copete.app
+./scripts/reopen.sh        # closes Copete and opens the last build
+./scripts/make-icon.sh     # regenerates the icon if you change BirdShape.swift
+dist/Copete.app/Contents/MacOS/Copete --demo   # sample data, without touching your clipboard
+# with --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys|settings-escape, --select=N, --queries=a,b, --no-focus
 ```
 
-El script firma con tu certificado «Apple Development» si existe (o el de `COPETE_SIGN_IDENTITY`),
-para que macOS recuerde los permisos entre compilaciones.
+The script signs with your "Apple Development" certificate if there is one (or the one in `COPETE_SIGN_IDENTITY`), so
+that macOS remembers the permissions between builds.
 
-- `Sources/CopeteCore`: historial (SQLite), captura y reglas de privacidad.
-- `Sources/CopeteCLI` y `Sources/copete-cli`: la orden `copete`.
-- `Sources/Copete`: barra de menús, panel, ajustes, atajo y pegado.
+- `Sources/CopeteCore`: history (SQLite), capture and privacy rules.
+- `Sources/CopeteCLI` and `Sources/copete-cli`: the `copete` command.
+- `Sources/Copete`: menu bar, panel, settings, shortcut and pasting.
+
+When you change this page, change [README.es.md](README.es.md) too.
 
 ## License
 

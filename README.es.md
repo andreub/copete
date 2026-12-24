@@ -1,0 +1,136 @@
+# Copete
+
+[English](README.md) · **Español**
+
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
+
+Historial del portapapeles para la barra de menús de macOS. App nativa (Swift), sin
+dependencias ni conexiones de red.
+
+![Panel de Copete con la vista previa de una imagen](docs/panel.png)
+
+## Capturas
+
+Tema Blade Runner, que sigue el modo claro u oscuro del sistema:
+
+![Panel y vista previa con el tema Blade Runner](docs/blade-runner.png)
+
+| Modo privado | Ajustes |
+|---|---|
+| ![Panel con el aviso de modo privado](docs/modo-privado.png) | ![Ventana de ajustes](docs/ajustes.png) |
+
+## Instalación
+
+No hay versión compilada: se compila en tu Mac con macOS 14 y Xcode 16 o posteriores.
+
+```sh
+git clone https://github.com/andreub/copete.git
+cd copete
+./scripts/build-app.sh
+open dist/Copete.app
+```
+
+## Uso
+
+1. Copia texto, imágenes o archivos como siempre: Copete lo guarda.
+2. Haz clic en el pájaro de la barra de menús.
+3. Haz clic en un clip: queda en el portapapeles, listo para ⌘V.
+
+- **Botones al pasar el ratón por un clip:** vista previa, editar, fijar y borrar. Se resalta el que
+  vas a pulsar. Los clips fijados van arriba y no caducan.
+- **Vista previa:** también con la barra espaciadora (si no estás buscando) o ⌘Y. Los archivos usan Quick Look.
+  En Ajustes puedes hacer que salga siempre al abrir el panel.
+  Se oculta mientras una búsqueda no da resultados. Haz clic en ella para editar el clip.
+- **Clic derecho en un clip:** todas las acciones. Indica qué hace el clic normal y qué hace ⌥ clic.
+  Con el teclado: → (si no estás buscando) o ⌃↩ sobre el clip elegido; luego ↑ ↓ y ↩.
+- **Editar (⌘E):** cambia el texto o el nombre de un clip. El nombre también sirve para buscar.
+- **Editar imágenes:** se abren en Vista Previa y el clip se actualiza cada vez que guardas (⌘S). Para ponerles
+  nombre: clic derecho › Cambiar nombre.
+- **Temas:** Sistema, Claro, Oscuro, Cardenal, Bosque, Noche, Papel y
+  [Blade Runner](https://github.com/andreub/blade-runner.nvim) (claro u oscuro según el
+  sistema), en Ajustes.
+- **Buscar:** escribe con el panel abierto. No importan las mayúsculas ni los acentos. «imagen» muestra solo
+  las imágenes y los textos con esa palabra.
+- **Clic derecho en el icono:** modo privado, borrar historial, ajustes y salir.
+- **Teclado (opcional):** ↑ ↓ y ↩, ⌘1–⌘0 para los diez primeros, ⎋ para cerrar, ⇧⌘F para quitar el formato, ⇧⌘P para el
+  modo privado, ⇧⌘⌫ para borrar el historial (pide confirmación) y ⌘, para los ajustes (⎋ los cierra). En Ajustes puedes
+  activar un atajo global que abre el panel junto al cursor.
+- **Formato:** por defecto se conserva. «Sin formato» lo quita; ⌥ al elegir hace lo contrario.
+- **Pegar directamente:** opcional, en Ajustes. Necesita el permiso de Accesibilidad.
+
+## Línea de órdenes
+
+`./scripts/install-cli.sh` enlaza `copete` en `~/.local/bin` (o en la carpeta que le pases). Funciona con la app
+abierta o cerrada; si está abierta, se actualiza al momento.
+
+```sh
+copete                         # el historial, con el número de cada clip; ▸ es lo que hay en el portapapeles
+copete 2                       # pone el clip 2 en el portapapeles (--plain: sin formato)
+copete list factura            # busca; -n 50 para ver más, --json para scripts
+copete get last                # escribe el clip más reciente; -o foto.png para una imagen
+git diff | copete add --name "Mi diff"
+copete pin 2                   # también unpin, rename y delete
+copete private                 # activa o desactiva el modo privado; también on, off y status
+copete open                    # abre el panel
+copete completion install      # autocompletado con el tabulador
+```
+
+El autocompletado sirve para zsh, bash y fish, y propone también tus clips. En zsh, `copete` y Tab
+avanza por el historial (⇧Tab retrocede) e Intro copia el elegido; con una letra, completa las órdenes. `install` detecta tu terminal y añade una
+línea a `.zshrc` o `.bash_profile` (en fish, crea un fichero); `copete completion zsh` solo escribe el script.
+
+El 1 es siempre el último clip copiado o usado, así que los números se mueven al copiar: mira la lista antes de borrar.
+Para scripts, `add` y `list --json` dan una referencia fija, que sirve igual que el número: `copete get id:22`.
+
+`copete --help` lo explica todo. Las órdenes que cambian algo terminan con 0 si va bien, 1 si falla y 2 si están mal
+escritas. En modo privado, `add` no guarda nada.
+
+## Modo privado y privacidad
+
+- Con el **modo privado** (interruptor del panel, ⇧⌘P con el panel abierto o clic derecho en el icono)
+  no se guarda nada de lo que copies, tampoco al desactivarlo. El icono aparece tachado y el
+  modo se mantiene al reiniciar. Los clips anteriores siguen disponibles.
+- No se guarda lo que otras apps marcan como confidencial o temporal
+  ([nspasteboard.org](https://nspasteboard.org)), ni lo que se copia desde las apps excluidas.
+- El historial está **sin cifrar** en `~/Library/Application Support/Copete/clips.sqlite`, en una carpeta
+  que solo puede leer tu usuario.
+- Mientras editas una imagen hay una copia temporal en la carpeta `Edits`, junto al historial. Se borra al cerrar
+  Vista Previa o al salir de Copete.
+- macOS puede pedir permiso para leer el portapapeles. Elige permitirlo siempre en
+  Ajustes del Sistema › Privacidad y seguridad.
+
+## Límites
+
+- Texto (con su formato RTF/HTML) hasta 1 MB e imágenes hasta 20 MB. Las imágenes se guardan como PNG, así que
+  un GIF pierde la animación.
+- Las imágenes sin fijar ocupan como máximo 500 MB en total; al superarlo se borran las más antiguas.
+- De los archivos se guarda la ruta, no el contenido: si mueves o borras el archivo, ese clip deja de servir.
+- Si una copia trae texto e imagen (por ejemplo, celdas de una hoja de cálculo), se guarda el texto.
+- La app de origen es la que estaba activa al detectar la copia, salvo que la app indique otra.
+- El portapapeles se consulta cada 0,5 s: si copias dos veces más rápido, se guarda la última.
+
+## Desarrollo
+
+Requiere macOS 14 y Xcode 16 o posteriores.
+
+```sh
+swift test                 # pruebas; usan portapapeles privados
+./scripts/build-app.sh     # crea dist/Copete.app
+./scripts/reopen.sh        # cierra Copete y abre la última compilación
+./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
+dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
+# con --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys|settings-escape, --select=N, --queries=a,b, --no-focus
+```
+
+El script firma con tu certificado «Apple Development» si existe (o el de `COPETE_SIGN_IDENTITY`),
+para que macOS recuerde los permisos entre compilaciones.
+
+- `Sources/CopeteCore`: historial (SQLite), captura y reglas de privacidad.
+- `Sources/CopeteCLI` y `Sources/copete-cli`: la orden `copete`.
+- `Sources/Copete`: barra de menús, panel, ajustes, atajo y pegado.
+
+## License
+
+Copyright (C) 2026 andreub
+
+[AGPL-3.0-or-later](LICENSE).
