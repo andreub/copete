@@ -159,15 +159,19 @@ import Testing
     }
 
     @Test func privateMode() throws {
-        run("private")
+        run("private", "status")
         #expect(text == "off\n")
+        #expect(notifications == 0)
         #expect(run("private", "on") == 0)
         #expect(defaults.bool(forKey: "privateMode"))
         #expect(notifications == 1)
         #expect(run("add", "secreto") == 1)
         #expect(try store.all().isEmpty)
-        run("private", "toggle")
-        #expect(text == "off\n")
+        for expected in ["off", "on", "off"] {
+            #expect(run("private") == 0)
+            #expect(text == "\(expected)\n")
+            #expect(defaults.bool(forKey: "privateMode") == (expected == "on"))
+        }
         #expect(run("private", "quizá") == 2)
     }
 
@@ -190,7 +194,7 @@ import Testing
     @Test func completionKnowsEveryCommand() {
         for (name, _) in Completion.commands {
             #expect(Tool.help.contains("  \(name)"))
-            run(name, "--raro")
+            run(name, "--raro") // Never reaches the action.
             #expect(!errors.contains("no conozco la orden"), "\(name)")
         }
         run("add", "uno: dos\ttres")

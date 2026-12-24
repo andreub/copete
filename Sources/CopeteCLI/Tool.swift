@@ -56,7 +56,7 @@ public struct Tool {
           unpin ID...                    Suelta clips
           delete ID...                   Borra clips
           clear --yes                    Borra todo el historial menos los clips fijados
-          private [on|off|toggle]        Modo privado; sin nada, dice cómo está
+          private [on|off|status]        Cambia el modo privado; status solo dice cómo está
           open                           Abre el panel de Copete
           completion install             Activa el autocompletado con el tabulador en tu terminal
           completion zsh|bash|fish       Solo escribe el script de autocompletado
@@ -243,11 +243,11 @@ public struct Tool {
         let current = defaults.bool(forKey: "privateMode")
         let new: Bool
         switch value {
-        case nil: return write(current ? "on\n" : "off\n")
+        case nil, "toggle": new = !current
+        case "status": return write(current ? "on\n" : "off\n")
         case "on": new = true
         case "off": new = false
-        case "toggle": new = !current
-        default: throw Failure.usage("private admite on, off o toggle")
+        default: throw Failure.usage("private admite on, off o status")
         }
         defaults.set(new, forKey: "privateMode")
         defaults.synchronize() // The app reads it as soon as it is notified.

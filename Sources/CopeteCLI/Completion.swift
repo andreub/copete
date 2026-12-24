@@ -14,7 +14,7 @@ enum Completion {
         ("unpin", "Suelta clips"),
         ("delete", "Borra clips"),
         ("clear", "Borra el historial menos los clips fijados"),
-        ("private", "Modo privado"),
+        ("private", "Activa o desactiva el modo privado"),
         ("open", "Abre el panel de Copete"),
         ("completion", "Autocompletado de la terminal"),
     ]
@@ -43,7 +43,7 @@ enum Completion {
                         'clear '*) compadd -- --yes; return ;;
                     esac
                     case $words[2] in
-                        private) (( CURRENT == 3 )) && compadd -- on off toggle ;;
+                        private) (( CURRENT == 3 )) && compadd -- on off status ;;
                         completion) (( CURRENT == 3 )) && compadd -- install \(shells.joined(separator: " ")) ;;
                         get)
                             if [[ $words[CURRENT-1] == -o ]]; then _files; else _copete_clips; fi ;;
@@ -81,7 +81,7 @@ enum Completion {
                             'copy -'*) words="--plain" ;;
                             'add -'*) words="--name" ;;
                             'clear '*) words="--yes" ;;
-                            'private '*) words="on off toggle" ;;
+                            'private '*) words="on off status" ;;
                             'completion '*) words="install \(shells.joined(separator: " "))" ;;
                             'get '*|'copy '*|'rename '*|'pin '*|'unpin '*|'delete '*)
                                 if [ "${COMP_WORDS[1]} $previous" = 'get -o' ]; then
@@ -103,7 +103,7 @@ enum Completion {
                 \(commands.map { "complete -c copete -n __fish_use_subcommand -a \($0.name) -d '\($0.summary)'" }.joined(separator: "\n"))
                 complete -c copete -n __fish_use_subcommand -k -a '(command copete __ids 2>/dev/null)'
                 complete -c copete -n '__fish_seen_subcommand_from get copy rename pin unpin delete' -k -a '(command copete __ids 2>/dev/null)'
-                complete -c copete -n '__fish_seen_subcommand_from private' -a 'on off toggle'
+                complete -c copete -n '__fish_seen_subcommand_from private' -a 'on off status'
                 complete -c copete -n '__fish_seen_subcommand_from completion' -a 'install \(shells.joined(separator: " "))'
                 complete -c copete -n '__fish_seen_subcommand_from list' -s n -x -d 'Número de clips'
                 complete -c copete -n '__fish_seen_subcommand_from list' -l json -d 'Salida para scripts'

@@ -43,7 +43,7 @@ copete list factura            # busca; -n 50 para ver más, --json para scripts
 copete get last                # escribe el clip más reciente; -o foto.png para una imagen
 git diff | copete add --name "Mi diff"
 copete pin 12                  # también unpin, rename y delete
-copete private on              # también off y toggle
+copete private                 # activa o desactiva el modo privado; también on, off y status
 copete open                    # abre el panel
 copete completion install      # autocompletado con el tabulador
 ```
