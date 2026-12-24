@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if demo {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-                // For screenshots: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click, --queries=a,b, --no-focus
+                // For screenshots: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys, --queries=a,b, --no-focus
                 func option(_ name: String) -> String? {
                     CommandLine.arguments.first { $0.hasPrefix("--\(name)=") }.map { String($0.dropFirst(name.count + 3)) }
                 }
@@ -72,6 +72,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 case "editor": model.selectedClip.map(model.edit)
                 case "settings": showSettings()
                 case "private": model.privateMode = true
+                case "keys":
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.panel.press("P", [.command, .shift]) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { self.panel.press(",", .command) }
                 case "click":
                     model.previewing = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.panel.clickPreview() }
@@ -106,7 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func showContextMenu() {
         let menu = NSMenu()
         menu.delegate = self
-        let privateItem = menu.addItem(withTitle: "Modo privado", action: #selector(togglePrivate), keyEquivalent: "")
+        let privateItem = menu.addItem(withTitle: "Modo privado", action: #selector(togglePrivate), keyEquivalent: "p")
+        privateItem.keyEquivalentModifierMask = [.command, .shift]
         privateItem.state = model.privateMode ? .on : .off
         menu.addItem(.separator())
         menu.addItem(withTitle: "Borrar historial…", action: #selector(clearHistory), keyEquivalent: "")
@@ -140,7 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window.isReleasedWhenClosed = false
         window.center()
         editorWindow = window
-        guard panel.takesKeyboard else { return window.orderFrontRegardless() }
+        guard panel.takesKeyboard else { window.orderFrontRegardless(); return }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
@@ -155,6 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             window.center()
             settingsWindow = window
         }
+        guard panel.takesKeyboard else { settingsWindow?.orderFrontRegardless(); return }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
     }

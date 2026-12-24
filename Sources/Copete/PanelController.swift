@@ -142,6 +142,15 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// For demos: a key pressed with the panel open.
+    func press(_ key: String, _ modifiers: NSEvent.ModifierFlags) {
+        NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: panel.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
+            isARepeat: false, keyCode: 0
+        ).map { _ = panel.performKeyEquivalent(with: $0) }
+    }
+
     /// For demos: a click in the middle of the preview.
     func clickPreview() {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {

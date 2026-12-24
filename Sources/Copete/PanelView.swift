@@ -73,20 +73,32 @@ struct PanelView: View {
                 .toggleStyle(.checkbox)
                 .help("Quita fuentes, colores y estilos. ⌥ al elegir un clip hace lo contrario.")
             Spacer()
-            Toggle("Modo privado", isOn: $model.privateMode)
+            Toggle(isOn: $model.privateMode) {
+                HStack(spacing: 4) {
+                    Text("Modo privado")
+                    hint("⇧⌘P")
+                }
+            }
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .help("Mientras está activo no se guarda nada de lo que copies (⇧⌘P)")
             Button { model.confirmClear() } label: { Image(systemName: "trash").foregroundStyle(model.theme.accent) }
                 .help("Borrar historial")
                 .accessibilityLabel("Borrar historial")
-            Button { model.openSettings() } label: { Image(systemName: "gearshape").foregroundStyle(model.theme.accent) }
-                .help("Ajustes")
+            Button { model.openSettings() } label: { HStack(spacing: 4) {
+                Image(systemName: "gearshape").foregroundStyle(model.theme.accent)
+                hint("⌘,")
+            } }
+                .help("Ajustes (⌘,)")
                 .accessibilityLabel("Ajustes")
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+    }
+
+    private func hint(_ keys: String) -> some View {
+        Text(keys).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
     }
 
     private func notice(_ text: String, _ symbol: String, _ action: String, perform: @escaping () -> Void) -> some View {

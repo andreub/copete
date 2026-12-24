@@ -8,6 +8,9 @@ struct EditorView: View {
     let close: () -> Void
     @State private var name: String
     @State private var text: String
+    @FocusState private var focus: Field?
+
+    private enum Field { case name, text }
 
     init(model: AppModel, clip: Clip, close: @escaping () -> Void) {
         self.model = model
@@ -24,8 +27,10 @@ struct EditorView: View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("Nombre (opcional)", text: $name)
                 .textFieldStyle(.roundedBorder)
+                .focused($focus, equals: .name)
             if isText {
                 TextEditor(text: $text)
+                    .focused($focus, equals: .text)
                     .font(.system(size: 12, design: .monospaced))
                     .frame(minHeight: 220)
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.separator))
@@ -47,5 +52,6 @@ struct EditorView: View {
         }
         .padding(16)
         .frame(width: 460)
+        .onAppear { focus = isText ? .text : .name } // Ready to type.
     }
 }
