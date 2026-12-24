@@ -1,4 +1,4 @@
-# Copete
+# <img src="docs/logo.png" width="56" align="center" alt=""> Copete
 
 **English** · [Español](README.es.md)
 
