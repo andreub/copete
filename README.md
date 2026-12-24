@@ -5,6 +5,18 @@
 Historial del portapapeles para la barra de menús de macOS. App nativa (Swift), sin
 dependencias ni conexiones de red.
 
+![Panel de Copete con la vista previa de una imagen](docs/panel.png)
+
+## Capturas
+
+Tema Blade Runner, que sigue el modo claro u oscuro del sistema:
+
+![Panel y vista previa con el tema Blade Runner](docs/blade-runner.png)
+
+| Modo privado | Ajustes |
+|---|---|
+| ![Panel con el aviso de modo privado](docs/modo-privado.png) | ![Ventana de ajustes](docs/ajustes.png) |
+
 ## Instalación
 
 No hay versión compilada: se compila en tu Mac con macOS 14 y Xcode 16 o posteriores.
