@@ -25,7 +25,7 @@ dependencias ni conexiones de red.
 - **Buscar:** escribe con el panel abierto. No importan las mayúsculas ni los acentos. «imagen» muestra solo
   las imágenes y los textos con esa palabra.
 - **Clic derecho en el icono:** modo privado, borrar historial, ajustes y salir.
-- **Teclado (opcional):** ↑ ↓ y ↩, ⌘1–⌘0 para los diez primeros, ⎋ para cerrar, ⇧⌘P para el modo privado y ⌘, para los ajustes. En Ajustes puedes
+- **Teclado (opcional):** ↑ ↓ y ↩, ⌘1–⌘0 para los diez primeros, ⎋ para cerrar, ⇧⌘P para el modo privado y ⌘, para los ajustes (⎋ los cierra). En Ajustes puedes
   activar un atajo global que abre el panel junto al cursor.
 - **Formato:** por defecto se conserva. «Sin formato» lo quita; ⌥ al elegir hace lo contrario.
 - **Pegar directamente:** opcional, en Ajustes. Necesita el permiso de Accesibilidad.
@@ -82,7 +82,7 @@ swift test                 # pruebas; usan portapapeles privados
 ./scripts/reopen.sh        # cierra Copete y abre la última compilación
 ./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
 dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
-# con --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys, --select=N, --queries=a,b, --no-focus
+# con --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys|settings-escape, --select=N, --queries=a,b, --no-focus
 ```
 
 El script firma con tu certificado «Apple Development» si existe (o el de `COPETE_SIGN_IDENTITY`),

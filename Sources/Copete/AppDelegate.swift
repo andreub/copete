@@ -2,6 +2,15 @@ import AppKit
 import CopeteCore
 import SwiftUI
 
+/// Closes with Escape.
+private final class SettingsWindow: NSWindow {
+    // Not cancelOperation: the SwiftUI form does not pass the key on. Open menus get it before the window.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.keyCode == 53 { return close() }
+        super.sendEvent(event)
+    }
+}
+
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let demo: Bool
@@ -54,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if demo {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-                // For screenshots: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys, --queries=a,b, --no-focus
+                // For screenshots: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys|settings-escape, --queries=a,b, --no-focus
                 func option(_ name: String) -> String? {
                     CommandLine.arguments.first { $0.hasPrefix("--\(name)=") }.map { String($0.dropFirst(name.count + 3)) }
                 }
@@ -72,6 +81,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 case "editor": model.selectedClip.map(model.edit)
                 case "settings": showSettings()
                 case "private": model.privateMode = true
+                case "settings-escape":
+                    showSettings()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                        guard let window = self.settingsWindow else { return }
+                        NSEvent.keyEvent(
+                            with: .keyDown, location: .zero, modifierFlags: [],
+                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                            context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}",
+                            isARepeat: false, keyCode: 53
+                        ).map(window.sendEvent)
+                    }
                 case "keys":
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.panel.press("P", [.command, .shift]) }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { self.panel.press(",", .command) }
@@ -152,7 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func showSettings() {
         panel.close()
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
+            let window = SettingsWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
             window.title = "Ajustes de Copete"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
