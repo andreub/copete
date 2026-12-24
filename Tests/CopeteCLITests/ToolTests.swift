@@ -136,6 +136,35 @@ import Testing
         #expect(run("1", "2") == 2)
     }
 
+    @MainActor @Test func pipedInputIsCopiedLikePbcopy() throws {
+        let monitor = ClipboardMonitor(pasteboard: pasteboard) { (nil, nil) }
+        var captured: [String] = []
+        monitor.onCapture = { captured.append($0.text) }
+        input = Data("test\n".utf8)
+        #expect(run() == 0)
+        #expect(out.isEmpty)
+        #expect(pasteboard.string(forType: .string) == "test\n")
+        monitor.poll()
+        #expect(captured == ["test\n"]) // The app records it...
+        monitor.update(policy: RecordingPolicy(privateMode: true))
+        input = Data("secret".utf8)
+        run()
+        monitor.poll()
+        #expect(captured.count == 1) // ...but not in private mode.
+        #expect(pasteboard.string(forType: .string) == "secret")
+
+        input = Data([0xFF, 0xFE, 0x00])
+        #expect(run() == 1)
+        #expect(pasteboard.string(forType: .string) == "secret") // A failure leaves the clipboard alone.
+        run("add", "a")
+        input = Data()
+        #expect(run() == 0)
+        #expect(text == "  1   a\n")
+        input = Data("ignored".utf8)
+        run("list") // Only without a command.
+        #expect(text == "  1   a\n")
+    }
+
     @Test func pinRenameDeleteAndClear() throws {
         for text in ["a", "b", "c"] { run("add", text) }
         run("pin", "2", "3")

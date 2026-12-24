@@ -47,6 +47,7 @@ public struct Tool {
     private static let englishHelp = """
         Usage: copete                       Show the history; ▸ is what is on the clipboard
                copete ID [--plain]          Put that clip on the clipboard
+               ... | copete                 Copy the input to the clipboard, like pbcopy
                copete <command> [options]
 
           list [text] [-n N] [--json]    List the clips, most recent first (20 by default)
@@ -74,6 +75,7 @@ public struct Tool {
     private static let spanishHelp = """
         Uso: copete                         Muestra el historial; ▸ es lo que hay en el portapapeles
              copete ID [--plain]            Pone ese clip en el portapapeles
+             ... | copete                   Copia la entrada al portapapeles, como pbcopy
              copete <orden> [opciones]
 
           list [texto] [-n N] [--json]   Lista los clips, el más reciente primero (20 por defecto)
@@ -116,6 +118,8 @@ public struct Tool {
         if arguments.prefix(while: { $0 != "--" }).contains(where: { $0 == "-h" || $0 == "--help" }) {
             return write(Self.help)
         }
+        // Without input, for example from /dev/null in a script, it lists the history as usual.
+        if arguments.isEmpty, let data = input(), !data.isEmpty { return try copyInput(data) }
         let command = arguments.first ?? "list"
         var rest = Arguments(Array(arguments.dropFirst()))
         switch command {
@@ -224,6 +228,24 @@ public struct Tool {
         notifyApp()
     }
 
+    /// Works like pbcopy: silent, and with the text exactly as it came. It is not marked as Copete's own,
+    /// so the app records it like any other copy, with its rules for private mode and excluded apps.
+    private func copyInput(_ data: Data) throws {
+        if let text = String(data: data, encoding: .utf8) {
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
+        } else if let image = CapturedImage(data: data) {
+            pasteboard.clearContents()
+            pasteboard.setData(image.png, forType: .png)
+        } else {
+            throw Failure(message: invalidInput)
+        }
+    }
+
+    private var invalidInput: String {
+        tr("the input is neither text nor a valid image of up to 20 MB", "la entrada no es texto ni una imagen válida de hasta 20 MB")
+    }
+
     private func add(_ arguments: inout Arguments) throws {
         let name = try arguments.option("--name")
         let words = try arguments.finish()
@@ -238,7 +260,7 @@ public struct Tool {
             } else if let image = CapturedImage(data: data) {
                 clip.image = image
             } else {
-                throw Failure(message: tr("the input is neither text nor a valid image of up to 20 MB", "la entrada no es texto ni una imagen válida de hasta 20 MB"))
+                throw Failure(message: invalidInput)
             }
         }
         if clip.image == nil {

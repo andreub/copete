@@ -69,6 +69,7 @@ abierta o cerrada; si está abierta, se actualiza al momento.
 ```sh
 copete                         # el historial, con el número de cada clip; ▸ es lo que hay en el portapapeles
 copete 2                       # pone el clip 2 en el portapapeles (--plain: sin formato)
+echo prueba | copete           # copia la entrada, como pbcopy; también imágenes: copete < foto.png
 copete list factura            # busca; -n 50 para ver más, --json para scripts
 copete get last                # escribe el clip más reciente; -o foto.png para una imagen
 git diff | copete add --name "Mi diff"

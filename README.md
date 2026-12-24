@@ -67,6 +67,7 @@ open or closed; if it is open, it is updated at once.
 ```sh
 copete                         # the history, with the number of each clip; ▸ is what is on the clipboard
 copete 2                       # puts clip 2 on the clipboard (--plain: without formatting)
+echo test | copete             # copies the input, like pbcopy; also images: copete < photo.png
 copete list invoice            # searches; -n 50 to see more, --json for scripts
 copete get last                # writes the most recent clip; -o photo.png for an image
 git diff | copete add --name "My diff"
