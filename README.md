@@ -18,7 +18,9 @@ dependencias ni conexiones de red.
 - **Editar (⌘E):** cambia el texto o el nombre de un clip. El nombre también sirve para buscar.
 - **Editar imágenes:** se abren en Vista Previa y el clip se actualiza cada vez que guardas (⌘S). Para ponerles
   nombre: clic derecho › Cambiar nombre.
-- **Temas:** Sistema, Claro, Oscuro, Cardenal, Bosque, Noche y Papel, en Ajustes.
+- **Temas:** Sistema, Claro, Oscuro, Cardenal, Bosque, Noche, Papel y
+  [Blade Runner](https://github.com/andreub/blade-runner.nvim) (claro u oscuro según el
+  sistema), en Ajustes.
 - **Buscar:** escribe con el panel abierto. No importan las mayúsculas ni los acentos. «imagen» muestra solo
   las imágenes y los textos con esa palabra.
 - **Clic derecho en el icono:** modo privado, borrar historial, ajustes y salir.
@@ -61,7 +63,7 @@ swift test                 # pruebas; usan portapapeles privados
 ./scripts/reopen.sh        # cierra Copete y abre la última compilación
 ./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
 dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
-# con --demo: --theme=night, --show=preview|editor|settings|private|menu, --select=N
+# con --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu, --select=N
 ```
 
 El script firma con tu certificado «Apple Development» si existe (o el de `COPETE_SIGN_IDENTITY`),

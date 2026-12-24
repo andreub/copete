@@ -42,11 +42,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if demo {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-                // For screenshots: --theme=night, --show=preview|editor|settings|private|menu
+                // For screenshots: --theme=night, --system=dark, --show=preview|editor|settings|private|menu
                 func option(_ name: String) -> String? {
                     CommandLine.arguments.first { $0.hasPrefix("--\(name)=") }.map { String($0.dropFirst(name.count + 3)) }
                 }
                 if let theme = option("theme").flatMap(Theme.init) { model.theme = theme }
+                if option("system") == "dark" { NSApp.appearance = NSAppearance(named: .darkAqua) }
                 if option("show") == "preview" { model.previewOnOpen = true }
                 panel.show(below: statusItem.button)
                 model.selection = option("select").flatMap { Int($0) } ?? 0

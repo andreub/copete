@@ -11,11 +11,11 @@ struct PreviewView: View {
         VStack(alignment: .leading, spacing: 0) {
             if let clip = model.selectedClip {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(clip.title).font(.headline).lineLimit(1)
+                    Text(clip.title).font(.headline).lineLimit(1).foregroundStyle(model.theme.heading)
                     Text(details(clip)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .padding(12)
-                Divider()
+                ThemeDivider(theme: model.theme)
                 content(clip)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .id(clip.id)
@@ -24,7 +24,8 @@ struct PreviewView: View {
         .frame(width: PanelController.previewSize.width, height: PanelController.previewSize.height)
         .background(model.theme.background)
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(model.theme.border))
+        .foregroundStyle(model.theme.text, model.theme.mutedText)
     }
 
     @ViewBuilder private func content(_ clip: Clip) -> some View {
@@ -33,7 +34,7 @@ struct PreviewView: View {
         } else if clip.imageSize != nil {
             ImagePreview(model: model, clip: clip).padding(12)
         } else {
-            FullText(text: clip.text)
+            FullText(text: clip.text, color: NSColor(model.theme.text))
         }
     }
 
@@ -78,6 +79,7 @@ private struct FilePreview: NSViewRepresentable {
 /// NSTextView stays fast with long texts, unlike Text.
 private struct FullText: NSViewRepresentable {
     let text: String
+    let color: NSColor
 
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSTextView.scrollableTextView()
@@ -88,7 +90,7 @@ private struct FullText: NSViewRepresentable {
             view.isSelectable = false
             view.drawsBackground = false
             view.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-            view.textColor = .labelColor
+            view.textColor = color
             view.textContainerInset = NSSize(width: 8, height: 10)
         }
         return scroll

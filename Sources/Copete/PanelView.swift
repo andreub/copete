@@ -17,7 +17,7 @@ struct PanelView: View {
             }
             .font(.title3)
             .padding(12)
-            Divider()
+            ThemeDivider(theme: model.theme)
             if model.privateMode {
                 Label("Modo privado: no se guarda nada", systemImage: "eye.slash.fill")
                     .font(.callout.bold())
@@ -37,13 +37,14 @@ struct PanelView: View {
             } else {
                 list(results)
             }
-            Divider()
+            ThemeDivider(theme: model.theme)
             footer
         }
         .frame(width: PanelController.size.width, height: PanelController.size.height)
         .background(model.theme.background)
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(model.theme.border))
+        .foregroundStyle(model.theme.text, model.theme.mutedText)
         .tint(model.theme.accent)
         .onAppear { searching = true }
     }
@@ -74,10 +75,10 @@ struct PanelView: View {
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .help("Mientras está activo no se guarda nada de lo que copies (⇧⌘P)")
-            Button { model.confirmClear() } label: { Image(systemName: "trash") }
+            Button { model.confirmClear() } label: { Image(systemName: "trash").foregroundStyle(model.theme.accent) }
                 .help("Borrar historial")
                 .accessibilityLabel("Borrar historial")
-            Button { model.openSettings() } label: { Image(systemName: "gearshape") }
+            Button { model.openSettings() } label: { Image(systemName: "gearshape").foregroundStyle(model.theme.accent) }
                 .help("Ajustes")
                 .accessibilityLabel("Ajustes")
         }
@@ -137,7 +138,7 @@ private struct ClipRow: View {
         }
         .padding(.horizontal, 8)
         .frame(height: clip.imageSize == nil ? 32 : 60)
-        .background(selected ? AnyShapeStyle(model.theme.accent.opacity(0.25)) : AnyShapeStyle(.clear),
+        .background(selected ? AnyShapeStyle(model.theme.selection) : AnyShapeStyle(.clear),
                     in: RoundedRectangle(cornerRadius: 6))
         .contentShape(Rectangle())
         .onGeometryChange(for: CGRect.self) { [selected] in selected ? $0.frame(in: .global) : .null } action: {
