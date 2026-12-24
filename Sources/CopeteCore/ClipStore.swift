@@ -112,12 +112,12 @@ public final class ClipStore {
         try prune(limit: limit)
     }
 
-    /// Pinned clips first, then the most recent ones.
-    public func all() throws -> [Clip] {
+    /// The most recently copied or used first, by default after the pinned ones.
+    public func all(pinnedFirst: Bool = true) throws -> [Clip] {
         var clips: [Clip] = []
         try execute("""
             SELECT id, text, source_id, source_name, date, pinned, width, height, name, image_hash = 'files'
-            FROM clips ORDER BY pinned DESC, seq DESC
+            FROM clips ORDER BY \(pinnedFirst ? "pinned DESC, " : "")seq DESC
             """) { row in
             let text = Self.string(row, 1) ?? ""
             let files = sqlite3_column_int(row, 9) == 0 ? [] : text.components(separatedBy: "\0")

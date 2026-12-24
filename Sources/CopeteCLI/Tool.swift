@@ -47,7 +47,7 @@ public struct Tool {
              copete ID [--plain]            Pone ese clip en el portapapeles
              copete <orden> [opciones]
 
-          list [texto] [-n N] [--json]   Lista los clips, del más nuevo al más antiguo (20 por defecto)
+          list [texto] [-n N] [--json]   Lista los clips, el más reciente primero (20 por defecto)
           get ID [-o FICHERO]            Escribe el contenido de un clip
           copy ID [--plain]              Lo mismo que «copete ID» (--plain: sin formato)
           add [texto] [--name NOMBRE]    Guarda un clip; sin texto, lee la entrada estándar
@@ -62,7 +62,8 @@ public struct Tool {
           completion zsh|bash|fish       Solo escribe el script de autocompletado
           -h, --help                     Muestra esta ayuda
 
-        ID es el número que muestra «list», o «last» para el último copiado o usado.
+        ID es el número que muestra «list»: 1 es siempre el último copiado o usado, así que los
+        números cambian al copiar. Para scripts, id:N (de «add» o «list --json») no cambia.
         En la lista, * es un clip fijado y ▸ el que hay en el portapapeles.
         Usa -- antes de un texto que empiece por guion.
 
@@ -95,8 +96,12 @@ public struct Tool {
         case "add": try add(&rest)
         case "rename": try rename(&rest)
         case "pin", "unpin":
-            try change(&rest) { try $0.setPinned(command == "pin", id: $1) }
-        case "delete", "rm": try change(&rest) { try $0.delete(id: $1) }
+            try change(&rest) { try $0.setPinned(command == "pin", id: $1.id) }
+        case "delete", "rm":
+            try change(&rest) {
+                try $0.delete(id: $1.id)
+                if outputIsTerminal { write("Borrado: \(Self.printable($1.title))\n") }
+            }
         case "clear":
             let confirmed = rest.flag("--yes")
             try rest.finish(maximum: 0)
@@ -111,9 +116,9 @@ public struct Tool {
             try openPanel()
         case "completion": try completion(&rest)
         case "__ids": // For the completion scripts.
-            for clip in Self.byNumber(try store().all()).prefix(100) { write("\(clip.id)\t\(Self.printable(String(clip.title.prefix(60))))\n") }
+            for (index, clip) in try store().all(pinnedFirst: false).prefix(100).enumerated() { write("\(index + 1)\t\(Self.printable(String(clip.title.prefix(60))))\n") }
         case "help": write(Self.help)
-        case _ where Int64(command) != nil || command == "last":
+        case _ where Int(command) != nil || command == "last" || command.hasPrefix("id:"):
             var all = Arguments(arguments)
             try copy(&all)
         default: throw Failure.usage("no conozco la orden «\(command)»")
@@ -131,25 +136,25 @@ public struct Tool {
         }
         let query = try arguments.finish().joined(separator: " ")
         let current = Shared.currentClip(on: pasteboard, defaults: defaults)
-        // By number, unlike the panel, which puts pinned and recently used clips first.
-        let found = Self.byNumber(ClipSearch.filter(try store().all(), query: query))
-        // The clip on the pasteboard is always shown, even if it is older than the rest.
-        let clips = found.prefix(limit) + found.dropFirst(limit).filter { $0.id == current }
+        let all = try store().all(pinnedFirst: false)
+        // The numbers are those of the whole history, also when searching.
+        let numbers = Dictionary(uniqueKeysWithValues: all.enumerated().map { ($1.id, $0 + 1) })
+        let clips = ClipSearch.filter(all, query: query).prefix(limit)
         if json {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
             encoder.dateEncodingStrategy = .iso8601
-            output(try encoder.encode(clips.map { ClipRecord($0, current: $0.id == current) }) + Data("\n".utf8))
+            output(try encoder.encode(clips.map { ClipRecord($0, number: numbers[$0.id] ?? 0, current: $0.id == current) }) + Data("\n".utf8))
             return
         }
         if clips.isEmpty, outputIsTerminal {
             return write(query.isEmpty ? "El historial está vacío\n" : "Sin resultados\n")
         }
-        let width = clips.map { String($0.id).count }.max() ?? 0
+        let width = clips.map { String(numbers[$0.id] ?? 0).count }.max() ?? 0
         for clip in clips {
-            let id = String(clip.id)
-            let padding = String(repeating: " ", count: width - id.count)
-            write("\(clip.id == current ? "▸" : " ") \(padding)\(id) \(clip.pinned ? "*" : " ") \(Self.printable(clip.title))\n")
+            let number = String(numbers[clip.id] ?? 0)
+            let padding = String(repeating: " ", count: width - number.count)
+            write("\(clip.id == current ? "▸" : " ") \(padding)\(number) \(clip.pinned ? "*" : " ") \(Self.printable(clip.title))\n")
         }
     }
 
@@ -221,7 +226,7 @@ public struct Tool {
         guard let id = try store.newestID() else { throw Failure(message: "no se ha podido guardar") }
         if let name { try store.update(id: id, name: name, text: nil) }
         notifyApp()
-        write("\(id)\n")
+        write("id:\(id)\n")
     }
 
     private func rename(_ arguments: inout Arguments) throws {
@@ -233,12 +238,12 @@ public struct Tool {
         notifyApp()
     }
 
-    private func change(_ arguments: inout Arguments, _ action: (ClipStore, Int64) throws -> Void) throws {
+    private func change(_ arguments: inout Arguments, _ action: (ClipStore, Clip) throws -> Void) throws {
         let ids = try arguments.finish()
         guard !ids.isEmpty else { throw Failure.usage("falta el ID") }
         let store = try store()
         // Finds them all before changing any.
-        for clip in try find(ids, in: store) { try action(store, clip.id) }
+        for clip in try find(ids, in: store) { try action(store, clip) }
         notifyApp()
     }
 
@@ -286,15 +291,17 @@ public struct Tool {
     }
 
     private func find(_ ids: [String], in store: ClipStore) throws -> [Clip] {
-        let clips = try store.all()
+        let clips = try store.all(pinnedFirst: false)
         return try ids.map { text in
-            let id = text == "last" ? try store.newestID() : Int64(text)
-            guard let clip = clips.first(where: { $0.id == id }) else { throw Failure(message: "no existe el clip «\(text)»") }
+            let clip: Clip? = if text.hasPrefix("id:") {
+                clips.first { "id:\($0.id)" == text }
+            } else if let number = text == "last" ? 1 : Int(text), clips.indices.contains(number - 1) {
+                clips[number - 1]
+            } else { nil }
+            guard let clip else { throw Failure(message: "no existe el clip «\(text)»") }
             return clip
         }
     }
-
-    private static func byNumber(_ clips: [Clip]) -> [Clip] { clips.sorted { $0.id > $1.id } }
 
     private func write(_ text: String) { output(Data(text.utf8)) }
 
@@ -342,6 +349,9 @@ struct Arguments {
 }
 
 private struct ClipRecord: Encodable {
+    /// Changes when other clips are copied or used.
+    let number: Int
+    /// Never changes.
     let id: Int64
     let type: String
     let title: String
@@ -356,7 +366,8 @@ private struct ClipRecord: Encodable {
     /// It is on the pasteboard now.
     let current: Bool
 
-    init(_ clip: Clip, current: Bool) {
+    init(_ clip: Clip, number: Int, current: Bool) {
+        self.number = number
         self.current = current
         id = clip.id
         type = !clip.files.isEmpty ? "files" : clip.imageSize != nil ? "image" : "text"

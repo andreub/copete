@@ -27,12 +27,24 @@ enum Completion {
                 #compdef copete
                 _copete() {
                     local -a items
+                    if (( CURRENT == 2 )) && [[ -z $words[2] ]]; then
+                        # Tab goes through the history and Enter copies the chosen clip at once. Enter goes
+                        # back to normal afterwards, for the menus of other commands.
+                        zmodload -i zsh/complist
+                        if (( ! $+_copete_enter )); then
+                            typeset -g _copete_enter="${$(bindkey -M menuselect '^M')##* }"
+                            autoload -Uz add-zsh-hook
+                            add-zsh-hook precmd _copete_restore_enter
+                        fi
+                        bindkey -M menuselect '^M' .accept-line
+                        _copete_clips
+                        return
+                    fi
                     if (( CURRENT == 2 )); then
                         items=(
                 \(commands.map { "            '\($0.name):\($0.summary)'" }.joined(separator: "\n"))
                         )
                         _describe -V 'orden' items
-                        _copete_clips
                         return
                     fi
                     case "$words[2] $words[CURRENT]" in
@@ -51,6 +63,11 @@ enum Completion {
                         copy|pin|unpin|delete) _copete_clips ;;
                     esac
                 }
+                _copete_restore_enter() {
+                    bindkey -M menuselect '^M' $_copete_enter
+                    unset _copete_enter
+                    add-zsh-hook -d precmd _copete_restore_enter
+                }
                 _copete_clips() {
                     local -a clips
                     local line
@@ -64,6 +81,7 @@ enum Completion {
                 else
                     (( $+functions[compdef] )) || { autoload -Uz compinit && compinit }
                     compdef _copete copete
+                    zstyle ':completion:*:*:copete:*' menu yes select
                 fi
 
                 """

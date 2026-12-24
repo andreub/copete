@@ -4,7 +4,8 @@ import Testing
 @testable import CopeteCLI
 
 /// Uses a history in memory, a private pasteboard and separate settings.
-@Suite final class ToolTests {
+/// One at a time: creating many pasteboards at once can block the pasteboard service.
+@Suite(.serialized) final class ToolTests {
     let store: ClipStore
     let pasteboard = NSPasteboard.withUniqueName()
     let suite = "es.0xf1.copete.tests.\(UUID().uuidString)"
@@ -23,6 +24,7 @@ import Testing
         defaults = try #require(UserDefaults(suiteName: suite))
     }
     deinit {
+        pasteboard.releaseGlobally()
         UserDefaults.standard.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: home)
     }
@@ -40,16 +42,16 @@ import Testing
 
     @Test func addListAndGet() {
         #expect(run("add", "hola", "mundo") == 0)
-        #expect(text == "1\n")
+        #expect(text == "id:1\n")
         input = Data("línea 1\nlínea 2\n".utf8)
         #expect(run("add", "--name", "Dos líneas") == 0)
         #expect(notifications == 2)
         run("list")
-        #expect(text == "  2   Dos líneas\n  1   hola mundo\n")
+        #expect(text == "  1   Dos líneas\n  2   hola mundo\n")
         run("list", "MUNDO")
-        #expect(text == "  1   hola mundo\n")
+        #expect(text == "  2   hola mundo\n")
         run("list", "-n", "1")
-        #expect(text == "  2   Dos líneas\n")
+        #expect(text == "  1   Dos líneas\n")
         run("get", "last")
         #expect(text == "línea 1\nlínea 2")
     }
@@ -66,7 +68,7 @@ import Testing
     @Test func copyKeepsFormatUnlessPlainAndMovesToTop() throws {
         try store.add(CapturedClip(text: "rich", rtf: Data([1])), limit: 9)
         try store.add(CapturedClip(text: "other"), limit: 9)
-        #expect(run("copy", "1") == 0)
+        #expect(run("copy", "2") == 0)
         #expect(pasteboard.string(forType: .string) == "rich")
         #expect(pasteboard.data(forType: .rtf) == Data([1]))
         #expect(try store.all().first?.text == "rich")
@@ -120,13 +122,11 @@ import Testing
     @Test func withoutACommandItListsAndCopies() {
         for text in ["a", "b", "c"] { run("add", text) }
         #expect(run() == 0)
-        #expect(text == "  3   c\n  2   b\n  1   a\n")
-        #expect(run("1") == 0)
+        #expect(text == "  1   c\n  2   b\n  3   a\n")
+        #expect(run("3") == 0)
         #expect(pasteboard.string(forType: .string) == "a")
         run()
-        #expect(text == "  3   c\n  2   b\n▸ 1   a\n")
-        run("list", "-n", "1") // The current clip is always there.
-        #expect(text == "  3   c\n▸ 1   a\n")
+        #expect(text == "▸ 1   a\n  2   c\n  3   b\n")
         pasteboard.clearContents() // Something else is copied, that is not in the history.
         pasteboard.setString("secret", forType: .string)
         run()
@@ -138,11 +138,11 @@ import Testing
 
     @Test func pinRenameDeleteAndClear() throws {
         for text in ["a", "b", "c"] { run("add", text) }
-        run("pin", "1", "2")
-        run("rename", "1", "Uno", "más")
+        run("pin", "2", "3")
+        run("rename", "3", "Uno", "más")
         run("list")
-        #expect(text == "  3   c\n  2 * b\n  1 * Uno más\n")
-        run("rename", "1")
+        #expect(text == "  1   c\n  2 * b\n  3 * Uno más\n")
+        run("rename", "3")
         run("unpin", "2")
         #expect(run("clear") == 2)
         #expect(try store.all().count == 3)
@@ -150,6 +150,25 @@ import Testing
         #expect(try store.all().map(\.title) == ["a"])
         #expect(run("delete", "1") == 0)
         #expect(try store.all().isEmpty)
+    }
+
+    @Test func fixedReferencesSurviveOtherCopies() throws {
+        run("add", "a")
+        let reference = text.trimmingCharacters(in: .newlines)
+        run("add", "b")
+        run("get", reference)
+        #expect(text == "a")
+        #expect(run(reference) == 0)
+        #expect(pasteboard.string(forType: .string) == "a")
+        run("list", "--json")
+        let records = try #require(JSONSerialization.jsonObject(with: out) as? [[String: Any]])
+        #expect(records.map { $0["number"] as? Int } == [1, 2])
+        #expect(records.map { $0["id"] as? Int } == [1, 2])
+        // Both are found before deleting the first one, which moves the numbers.
+        #expect(run("delete", "1", "2") == 0)
+        #expect(try store.all().isEmpty)
+        #expect(run("get", "0") == 1)
+        #expect(run("get", "id:x") == 1)
     }
 
     @Test func anUnknownIDChangesNothing() throws {

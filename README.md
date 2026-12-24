@@ -38,21 +38,24 @@ abierta o cerrada; si está abierta, se actualiza al momento.
 
 ```sh
 copete                         # el historial, con el número de cada clip; ▸ es lo que hay en el portapapeles
-copete 12                      # pone el clip 12 en el portapapeles (--plain: sin formato)
+copete 2                       # pone el clip 2 en el portapapeles (--plain: sin formato)
 copete list factura            # busca; -n 50 para ver más, --json para scripts
 copete get last                # escribe el clip más reciente; -o foto.png para una imagen
 git diff | copete add --name "Mi diff"
-copete pin 12                  # también unpin, rename y delete
+copete pin 2                   # también unpin, rename y delete
 copete private                 # activa o desactiva el modo privado; también on, off y status
 copete open                    # abre el panel
 copete completion install      # autocompletado con el tabulador
 ```
 
-El autocompletado sirve para zsh, bash y fish, y propone también tus clips. `install` detecta tu terminal y añade una
+El autocompletado sirve para zsh, bash y fish, y propone también tus clips. En zsh, `copete` y Tab
+avanza por el historial (⇧Tab retrocede) e Intro copia el elegido; con una letra, completa las órdenes. `install` detecta tu terminal y añade una
 línea a `.zshrc` o `.bash_profile` (en fish, crea un fichero); `copete completion zsh` solo escribe el script.
 
-La lista va por número, del clip más nuevo al más antiguo; el número de un clip no cambia. El panel, en cambio, pone
-primero los fijados y los usados hace poco. `copete --help` lo explica todo. Las órdenes que cambian algo terminan con 0 si va bien, 1 si falla y 2 si están mal
+El 1 es siempre el último clip copiado o usado, así que los números se mueven al copiar: mira la lista antes de borrar.
+Para scripts, `add` y `list --json` dan una referencia fija, que sirve igual que el número: `copete get id:22`.
+
+`copete --help` lo explica todo. Las órdenes que cambian algo terminan con 0 si va bien, 1 si falla y 2 si están mal
 escritas. En modo privado, `add` no guarda nada.
 
 ## Modo privado y privacidad
