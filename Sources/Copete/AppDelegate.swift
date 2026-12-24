@@ -40,6 +40,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applySettings()
         model.start()
 
+        if !demo {
+            let center = DistributedNotificationCenter.default()
+            center.addObserver(self, selector: #selector(readExternalChanges), name: Shared.changed,
+                               object: nil, suspensionBehavior: .deliverImmediately)
+            center.addObserver(self, selector: #selector(showPanel), name: Shared.showPanel,
+                               object: nil, suspensionBehavior: .deliverImmediately)
+            if CommandLine.arguments.contains(Shared.showPanelArgument) {
+                // The icon needs a moment to get its place in the menu bar.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.showPanel() }
+            }
+        }
+
         if demo {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
                 // For screenshots: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click, --queries=a,b, --no-focus
@@ -107,6 +119,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuDidClose(_ menu: NSMenu) { statusItem.menu = nil }
+
+    @objc private func readExternalChanges() { model.readExternalChanges() }
+    @objc private func showPanel() {
+        panel.close()
+        panel.show(below: statusItem.button)
+    }
 
     @objc private func togglePrivate() { model.privateMode.toggle() }
     @objc private func clearHistory() { model.confirmClear() }

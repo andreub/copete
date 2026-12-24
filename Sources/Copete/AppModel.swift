@@ -61,7 +61,7 @@ final class AppModel: ObservableObject {
             folder: editFolder,
             isAppRunning: { !NSRunningApplication.runningApplications(withBundleIdentifier: Self.previewApp).isEmpty },
             open: Self.openInPreviewApp)
-        defaults.register(defaults: ["limit": 500, "excluded": Self.passwordApps])
+        defaults.register(defaults: ["limit": Shared.defaultLimit, "excluded": Self.passwordApps])
         privateMode = defaults.bool(forKey: "privateMode")
         plainText = defaults.bool(forKey: "plainText")
         previewOnOpen = defaults.bool(forKey: "previewOnOpen")
@@ -75,13 +75,8 @@ final class AppModel: ObservableObject {
     }
 
     static func live() throws -> AppModel {
-        let folder = URL.applicationSupportDirectory.appending(path: "Copete")
-        // Only this user can read the history.
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
-                                                attributes: [.posixPermissions: 0o700])
-        return AppModel(store: try ClipStore(path: folder.appending(path: "clips.sqlite").path),
-                        pasteboard: .general, defaults: .standard,
-                        editFolder: folder.appending(path: "Edits"))
+        AppModel(store: try Shared.openStore(), pasteboard: .general, defaults: .standard,
+                 editFolder: Shared.folder.appending(path: "Edits"))
     }
 
     /// Sample data in memory and a private pasteboard: real clips are never touched.
@@ -130,6 +125,13 @@ final class AppModel: ObservableObject {
             thumbnails.removeObject(forKey: id as NSNumber)
             perform { try self.store.replaceImage(id: id, with: image) }
         }
+    }
+
+    /// The command line tool has changed the history or the private mode.
+    func readExternalChanges() {
+        let value = defaults.bool(forKey: "privateMode")
+        if value != privateMode { privateMode = value }
+        reload()
     }
 
     /// Takes in the last changes and deletes the temporary files.

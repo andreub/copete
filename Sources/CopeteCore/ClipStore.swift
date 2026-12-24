@@ -3,6 +3,7 @@ import SQLite3
 
 public struct StoreError: Error, CustomStringConvertible {
     public let description: String
+    public init(description: String) { self.description = description }
 }
 
 /// Clip history in a local SQLite file. Not thread-safe: use it from one thread.
@@ -22,6 +23,7 @@ public final class ClipStore {
             db = nil
             throw StoreError(description: message)
         }
+        sqlite3_busy_timeout(db, 3_000) // The app and the command line tool share the file.
         // secure_delete overwrites deleted clips instead of leaving them in the file.
         try execute("PRAGMA secure_delete = ON")
         try migrate()
@@ -132,6 +134,13 @@ public final class ClipStore {
                     width: Int(sqlite3_column_int64(row, 6)), height: Int(sqlite3_column_int64(row, 7)))))
         }
         return clips
+    }
+
+    /// The last clip added or used, pinned or not.
+    public func newestID() throws -> Int64? {
+        var id: Int64?
+        try execute("SELECT id FROM clips ORDER BY seq DESC LIMIT 1") { id = sqlite3_column_int64($0, 0) }
+        return id
     }
 
     public func richData(id: Int64) throws -> (rtf: Data?, html: Data?) {

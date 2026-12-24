@@ -7,6 +7,10 @@ let package = Package(
     targets: [
         .target(name: "CopeteCore", linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "Copete", dependencies: ["CopeteCore"]),
+        .target(name: "CopeteCLI", dependencies: ["CopeteCore"]),
+        // Not "copete": it would clash with "Copete" on disks that ignore case.
+        .executableTarget(name: "copete-cli", dependencies: ["CopeteCLI"]),
+        .testTarget(name: "CopeteCLITests", dependencies: ["CopeteCLI"]),
         .testTarget(name: "CopeteCoreTests", dependencies: ["CopeteCore"]),
     ]
 )

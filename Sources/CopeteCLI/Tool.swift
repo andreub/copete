@@ -1,0 +1,322 @@
+import AppKit
+import CopeteCore
+
+/// The `copete` command. Everything it touches is injected, so that tests never use the real history.
+public struct Tool {
+    public var store: () throws -> ClipStore
+    public var pasteboard: NSPasteboard
+    public var defaults: UserDefaults
+    public var input: () -> Data?
+    public var output: (Data) -> Void
+    public var errorOutput: (String) -> Void
+    public var outputIsTerminal: Bool
+    /// Tells the app that the history or the settings have changed.
+    public var notifyApp: () -> Void
+    public var openPanel: () throws -> Void
+
+    public init(store: @escaping () throws -> ClipStore, pasteboard: NSPasteboard, defaults: UserDefaults,
+                input: @escaping () -> Data?, output: @escaping (Data) -> Void,
+                errorOutput: @escaping (String) -> Void, outputIsTerminal: Bool,
+                notifyApp: @escaping () -> Void, openPanel: @escaping () throws -> Void) {
+        self.store = store
+        self.pasteboard = pasteboard
+        self.defaults = defaults
+        self.input = input
+        self.output = output
+        self.errorOutput = errorOutput
+        self.outputIsTerminal = outputIsTerminal
+        self.notifyApp = notifyApp
+        self.openPanel = openPanel
+    }
+
+    struct Failure: Error {
+        let message: String
+        var code: Int32 = 1
+        static func usage(_ message: String) -> Failure {
+            Failure(message: "\(message)\nPrueba: copete help", code: 2)
+        }
+    }
+
+    public static let help = """
+        Uso: copete <orden> [opciones]
+
+          list [texto] [-n N] [--json]   Lista los clips (20 por defecto), filtrados por texto
+          get ID [-o FICHERO]            Escribe el contenido de un clip
+          copy ID [--plain]              Pone un clip en el portapapeles (--plain: sin formato)
+          add [texto] [--name NOMBRE]    Guarda un clip; sin texto, lee la entrada estándar
+          rename ID [nombre]             Cambia el nombre; sin nombre, lo quita
+          pin ID...                      Fija clips
+          unpin ID...                    Suelta clips
+          delete ID...                   Borra clips
+          clear --yes                    Borra todo el historial menos los clips fijados
+          private [on|off|toggle]        Modo privado; sin nada, dice cómo está
+          open                           Abre el panel de Copete
+          help                           Muestra esta ayuda
+
+        ID es el número que muestra «list», o «last» para el clip más reciente.
+        Usa -- antes de un texto que empiece por guion.
+
+        """
+
+    /// Returns the exit code: 0 done, 1 failed, 2 wrong usage.
+    public func run(_ arguments: [String]) -> Int32 {
+        do {
+            try execute(arguments)
+            return 0
+        } catch let failure as Failure {
+            errorOutput("copete: \(failure.message)\n")
+            return failure.code
+        } catch {
+            errorOutput("copete: \(error)\n")
+            return 1
+        }
+    }
+
+    private func execute(_ arguments: [String]) throws {
+        guard let command = arguments.first else { return write(Self.help) }
+        var rest = Arguments(Array(arguments.dropFirst()))
+        switch command {
+        case "list", "ls": try list(&rest)
+        case "get": try get(&rest)
+        case "copy": try copy(&rest)
+        case "add": try add(&rest)
+        case "rename": try rename(&rest)
+        case "pin", "unpin":
+            try change(&rest) { try $0.setPinned(command == "pin", id: $1) }
+        case "delete", "rm": try change(&rest) { try $0.delete(id: $1) }
+        case "clear":
+            let confirmed = rest.flag("--yes")
+            try rest.finish(maximum: 0)
+            guard confirmed else {
+                throw Failure.usage("esto borra el historial (menos lo fijado). Confírmalo con: copete clear --yes")
+            }
+            try store().clearUnpinned()
+            notifyApp()
+        case "private": try privateMode(&rest)
+        case "open":
+            try rest.finish(maximum: 0)
+            try openPanel()
+        case "help", "-h", "--help": write(Self.help)
+        default: throw Failure.usage("no conozco la orden «\(command)»")
+        }
+    }
+
+    // MARK: - Commands
+
+    private func list(_ arguments: inout Arguments) throws {
+        let json = arguments.flag("--json")
+        var limit = 20
+        if let value = try arguments.option("-n") {
+            guard let number = Int(value), number > 0 else { throw Failure.usage("-n necesita un número mayor que 0") }
+            limit = number
+        }
+        let query = try arguments.finish().joined(separator: " ")
+        let clips = Array(ClipSearch.filter(try store().all(), query: query).prefix(limit))
+        if json {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+            encoder.dateEncodingStrategy = .iso8601
+            output(try encoder.encode(clips.map(ClipRecord.init)) + Data("\n".utf8))
+            return
+        }
+        let width = clips.map { String($0.id).count }.max() ?? 0
+        for clip in clips {
+            let id = String(clip.id)
+            let padding = String(repeating: " ", count: width - id.count)
+            write("\(padding)\(id) \(clip.pinned ? "*" : " ") \(Self.printable(clip.title))\n")
+        }
+    }
+
+    private func get(_ arguments: inout Arguments) throws {
+        let file = try arguments.option("-o")
+        let store = try store()
+        let clip = try oneClip(&arguments, in: store)
+        let isImage = clip.imageSize != nil
+        let data = isImage ? try store.image(id: clip.id) ?? Data() : Data(clip.text.utf8)
+        if let file {
+            do { try data.write(to: URL(filePath: file), options: .withoutOverwriting) } catch CocoaError.fileWriteFileExists {
+                throw Failure(message: "\(file) ya existe")
+            }
+        } else if isImage, outputIsTerminal {
+            throw Failure(message: "el clip \(clip.id) es una imagen: usa -o imagen.png o redirige la salida")
+        } else {
+            output(data)
+            if outputIsTerminal, !clip.text.hasSuffix("\n") { write("\n") }
+        }
+    }
+
+    private func copy(_ arguments: inout Arguments) throws {
+        let plain = arguments.flag("--plain")
+        let store = try store()
+        let clip = try oneClip(&arguments, in: store)
+        if !clip.files.isEmpty {
+            ClipboardMonitor.put(files: clip.files, on: pasteboard)
+        } else if clip.imageSize != nil {
+            guard let png = try store.image(id: clip.id) else { throw Failure(message: "falta la imagen") }
+            ClipboardMonitor.put(png: png, on: pasteboard)
+        } else {
+            let rich = plain ? nil : try store.richData(id: clip.id)
+            ClipboardMonitor.put(text: clip.text, rtf: rich?.rtf, html: rich?.html, on: pasteboard)
+        }
+        try store.moveToTop(id: clip.id)
+        notifyApp()
+    }
+
+    private func add(_ arguments: inout Arguments) throws {
+        let name = try arguments.option("--name")
+        let words = try arguments.finish()
+        guard !defaults.bool(forKey: "privateMode") else {
+            throw Failure(message: "el modo privado está activo: no se guarda nada")
+        }
+        var clip = CapturedClip(text: words.joined(separator: " "), sourceName: "copete")
+        if words.isEmpty {
+            guard let data = input() else { throw Failure.usage("escribe un texto o pásalo por la entrada estándar") }
+            if let text = String(data: data, encoding: .utf8) {
+                clip.text = text.hasSuffix("\n") ? String(text.dropLast()) : text // As $(...) does in the shell.
+            } else if let image = CapturedImage(data: data) {
+                clip.image = image
+            } else {
+                throw Failure(message: "la entrada no es texto ni una imagen válida de hasta 20 MB")
+            }
+        }
+        if clip.image == nil {
+            guard !clip.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw Failure(message: "el texto está vacío")
+            }
+            guard clip.text.utf8.count <= RecordingPolicy.maximumBytes else {
+                throw Failure(message: "el texto pasa de 1 MB")
+            }
+        }
+        let limit = defaults.integer(forKey: "limit")
+        let store = try store()
+        try store.add(clip, limit: limit > 0 ? limit : Shared.defaultLimit)
+        guard let id = try store.newestID() else { throw Failure(message: "no se ha podido guardar") }
+        if let name { try store.update(id: id, name: name, text: nil) }
+        notifyApp()
+        write("\(id)\n")
+    }
+
+    private func rename(_ arguments: inout Arguments) throws {
+        let words = try arguments.finish()
+        guard let first = words.first else { throw Failure.usage("falta el ID") }
+        let store = try store()
+        let clip = try find([first], in: store)[0]
+        try store.update(id: clip.id, name: words.dropFirst().joined(separator: " "), text: nil)
+        notifyApp()
+    }
+
+    private func change(_ arguments: inout Arguments, _ action: (ClipStore, Int64) throws -> Void) throws {
+        let ids = try arguments.finish()
+        guard !ids.isEmpty else { throw Failure.usage("falta el ID") }
+        let store = try store()
+        // Finds them all before changing any.
+        for clip in try find(ids, in: store) { try action(store, clip.id) }
+        notifyApp()
+    }
+
+    private func privateMode(_ arguments: inout Arguments) throws {
+        let value = try arguments.finish(maximum: 1).first
+        let current = defaults.bool(forKey: "privateMode")
+        let new: Bool
+        switch value {
+        case nil: return write(current ? "on\n" : "off\n")
+        case "on": new = true
+        case "off": new = false
+        case "toggle": new = !current
+        default: throw Failure.usage("private admite on, off o toggle")
+        }
+        defaults.set(new, forKey: "privateMode")
+        defaults.synchronize() // The app reads it as soon as it is notified.
+        notifyApp()
+        write(new ? "on\n" : "off\n")
+    }
+
+    // MARK: - Helpers
+
+    private func oneClip(_ arguments: inout Arguments, in store: ClipStore) throws -> Clip {
+        let ids = try arguments.finish(maximum: 1)
+        guard !ids.isEmpty else { throw Failure.usage("falta el ID") }
+        return try find(ids, in: store)[0]
+    }
+
+    private func find(_ ids: [String], in store: ClipStore) throws -> [Clip] {
+        let clips = try store.all()
+        return try ids.map { text in
+            let id = text == "last" ? try store.newestID() : Int64(text)
+            guard let clip = clips.first(where: { $0.id == id }) else { throw Failure(message: "no existe el clip «\(text)»") }
+            return clip
+        }
+    }
+
+    private func write(_ text: String) { output(Data(text.utf8)) }
+
+    /// Copied text can contain escape sequences that would control the terminal.
+    static func printable(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.map {
+            $0.properties.generalCategory == .control ? " " : $0
+        }))
+    }
+}
+
+struct Arguments {
+    private var words: [String]
+    private var literal: [String] = []
+
+    init(_ arguments: [String]) {
+        let parts = arguments.split(separator: "--", maxSplits: 1, omittingEmptySubsequences: false)
+        words = parts.first.map(Array.init) ?? []
+        if parts.count == 2 { literal = Array(parts[1]) }
+    }
+
+    mutating func flag(_ name: String) -> Bool {
+        guard let index = words.firstIndex(of: name) else { return false }
+        words.remove(at: index)
+        return true
+    }
+
+    mutating func option(_ name: String) throws -> String? {
+        guard let index = words.firstIndex(of: name) else { return nil }
+        guard index + 1 < words.count else { throw Tool.Failure.usage("\(name) necesita un valor") }
+        let value = words[index + 1]
+        words.removeSubrange(index...index + 1)
+        return value
+    }
+
+    /// The remaining words. Call it once all the options have been read.
+    @discardableResult func finish(maximum: Int = .max) throws -> [String] {
+        if let unknown = words.first(where: { $0.hasPrefix("-") && $0 != "-" }) {
+            throw Tool.Failure.usage("no conozco la opción \(unknown)")
+        }
+        let all = words + literal
+        guard all.count <= maximum else { throw Tool.Failure.usage("sobra «\(all[maximum])»") }
+        return all
+    }
+}
+
+private struct ClipRecord: Encodable {
+    let id: Int64
+    let type: String
+    let title: String
+    let name: String?
+    let text: String?
+    let files: [String]?
+    let width: Int?
+    let height: Int?
+    let source: String?
+    let date: Date
+    let pinned: Bool
+
+    init(_ clip: Clip) {
+        id = clip.id
+        type = !clip.files.isEmpty ? "files" : clip.imageSize != nil ? "image" : "text"
+        title = clip.title
+        name = clip.name
+        text = type == "text" ? clip.text : nil
+        files = type == "files" ? clip.files : nil
+        width = clip.imageSize?.width
+        height = clip.imageSize?.height
+        source = clip.sourceName
+        date = clip.date
+        pinned = clip.pinned
+    }
+}

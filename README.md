@@ -30,6 +30,24 @@ dependencias ni conexiones de red.
 - **Formato:** por defecto se conserva. «Sin formato» lo quita; ⌥ al elegir hace lo contrario.
 - **Pegar directamente:** opcional, en Ajustes. Necesita el permiso de Accesibilidad.
 
+## Línea de órdenes
+
+`./scripts/install-cli.sh` enlaza `copete` en `~/.local/bin` (o en la carpeta que le pases). Funciona con la app
+abierta o cerrada; si está abierta, se actualiza al momento.
+
+```sh
+copete list factura            # busca; -n 50 para ver más, --json para scripts
+copete copy 12                 # pone el clip 12 en el portapapeles (--plain: sin formato)
+copete get last                # escribe el clip más reciente; -o foto.png para una imagen
+git diff | copete add --name "Mi diff"
+copete pin 12                  # también unpin, rename y delete
+copete private on              # también off y toggle
+copete open                    # abre el panel
+```
+
+`copete help` lo explica todo. Las órdenes que cambian algo terminan con 0 si va bien, 1 si falla y 2 si están mal
+escritas. En modo privado, `add` no guarda nada.
+
 ## Modo privado y privacidad
 
 - Con el **modo privado** (interruptor del panel, ⇧⌘P con el panel abierto o clic derecho en el icono)
@@ -71,4 +89,5 @@ El script firma con tu certificado «Apple Development» si existe (o el de `COP
 para que macOS recuerde los permisos entre compilaciones.
 
 - `Sources/CopeteCore`: historial (SQLite), captura y reglas de privacidad.
+- `Sources/CopeteCLI` y `Sources/copete-cli`: la orden `copete`.
 - `Sources/Copete`: barra de menús, panel, ajustes, atajo y pegado.

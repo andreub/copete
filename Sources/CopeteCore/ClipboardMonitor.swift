@@ -75,6 +75,7 @@ public final class ClipboardMonitor {
 
         // Check the types before reading any content.
         let types = (pasteboard.types ?? []).map(\.rawValue)
+        guard !types.contains(Self.ownType.rawValue) else { return }
         var app = frontmostApp()
         guard policy.allows(types: types, sourceBundleID: app.bundleID) else { return }
 
@@ -133,25 +134,43 @@ public final class ClipboardMonitor {
 
     /// Puts files on the pasteboard without recording them again.
     public func write(files: [String]) {
-        pasteboard.clearContents()
-        pasteboard.writeObjects(files.map { URL(filePath: $0) as NSURL })
+        Self.put(files: files, on: pasteboard)
         lastChangeCount = pasteboard.changeCount
     }
 
     /// Puts an image on the pasteboard without recording it again.
     public func write(png: Data) {
-        pasteboard.clearContents()
-        pasteboard.setData(png, forType: .png)
+        Self.put(png: png, on: pasteboard)
         lastChangeCount = pasteboard.changeCount
     }
 
     /// Puts a clip on the pasteboard without recording it again.
     public func write(text: String, rtf: Data? = nil, html: Data? = nil) {
+        Self.put(text: text, rtf: rtf, html: html, on: pasteboard)
+        lastChangeCount = pasteboard.changeCount
+    }
+
+    // The command line tool uses these directly: the marker tells the app not to record them.
+    private nonisolated static let ownType = NSPasteboard.PasteboardType("es.0xf1.copete.clip")
+
+    public nonisolated static func put(files: [String], on pasteboard: NSPasteboard) {
+        pasteboard.clearContents()
+        pasteboard.writeObjects(files.map { URL(filePath: $0) as NSURL })
+        pasteboard.setString("", forType: ownType)
+    }
+
+    public nonisolated static func put(png: Data, on pasteboard: NSPasteboard) {
+        pasteboard.clearContents()
+        pasteboard.setData(png, forType: .png)
+        pasteboard.setString("", forType: ownType)
+    }
+
+    public nonisolated static func put(text: String, rtf: Data?, html: Data?, on pasteboard: NSPasteboard) {
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
         if let rtf { pasteboard.setData(rtf, forType: .rtf) }
         if let html { pasteboard.setData(html, forType: .html) }
-        lastChangeCount = pasteboard.changeCount
+        pasteboard.setString("", forType: ownType)
     }
 
     private func richData(_ type: NSPasteboard.PasteboardType) -> Data? {
