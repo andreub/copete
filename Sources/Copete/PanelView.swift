@@ -46,6 +46,8 @@ struct PanelView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(model.theme.border))
         .foregroundStyle(model.theme.text, model.theme.mutedText)
         .tint(model.theme.accent)
+        // The preview hides while there is nothing to show, and comes back with the results.
+        .onChange(of: results.isEmpty) { model.previewChanged() }
         .onAppear { searching = true }
     }
 

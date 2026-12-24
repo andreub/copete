@@ -13,6 +13,7 @@ dependencias ni conexiones de red.
   vas a pulsar. Los clips fijados van arriba y no caducan.
 - **Vista previa:** también con la barra espaciadora (si no estás buscando) o ⌘Y. Los archivos usan Quick Look.
   En Ajustes puedes hacer que salga siempre al abrir el panel.
+  Se oculta mientras una búsqueda no da resultados.
 - **Clic derecho en un clip:** todas las acciones. Indica qué hace el clic normal y qué hace ⌥ clic.
   Con el teclado: → (si no estás buscando) o ⌃↩ sobre el clip elegido; luego ↑ ↓ y ↩.
 - **Editar (⌘E):** cambia el texto o el nombre de un clip. El nombre también sirve para buscar.
@@ -63,7 +64,7 @@ swift test                 # pruebas; usan portapapeles privados
 ./scripts/reopen.sh        # cierra Copete y abre la última compilación
 ./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
 dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
-# con --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu, --select=N
+# con --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu, --select=N, --queries=a,b, --no-focus
 ```
 
 El script firma con tu certificado «Apple Development» si existe (o el de `COPETE_SIGN_IDENTITY`),

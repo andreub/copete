@@ -22,6 +22,9 @@ final class PanelController: NSObject, NSWindowDelegate {
     static let size = NSSize(width: 380, height: 460)
     static let previewSize = NSSize(width: 420, height: 460)
 
+    /// Off only in demos, so that screenshots do not take the keyboard from the app in use.
+    var takesKeyboard = true
+
     private let model: AppModel
     private let panel: KeyPanel
     private let preview: NSPanel
@@ -83,7 +86,7 @@ final class PanelController: NSObject, NSWindowDelegate {
             origin.y = max(area.minY + 8, min(origin.y, area.maxY - Self.size.height))
         }
         panel.setFrameOrigin(origin)
-        panel.makeKeyAndOrderFront(nil)
+        if takesKeyboard { panel.makeKeyAndOrderFront(nil) } else { panel.orderFrontRegardless() }
         if model.previewOnOpen { model.previewing = true }
         outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.close() }
@@ -185,7 +188,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         case kVK_RightArrow where modifiers.isEmpty && model.query.isEmpty: showContextMenu()
         case kVK_Space where modifiers.isEmpty && model.query.isEmpty: model.previewing.toggle()
         // A preview that opens by itself closes together with the panel.
-        case kVK_Escape where model.previewing && !model.previewOnOpen: model.previewing = false
+        case kVK_Escape where model.previewing && !model.previewOnOpen && model.selectedClip != nil: model.previewing = false
         case kVK_Escape: close()
         default: return false
         }
