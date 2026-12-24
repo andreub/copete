@@ -1,7 +1,20 @@
 # Copete
 
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
+
 Historial del portapapeles para la barra de menús de macOS. App nativa (Swift), sin
 dependencias ni conexiones de red.
+
+## Instalación
+
+No hay versión compilada: se compila en tu Mac con macOS 14 y Xcode 16 o posteriores.
+
+```sh
+git clone https://github.com/andreub/copete.git
+cd copete
+./scripts/build-app.sh
+open dist/Copete.app
+```
 
 ## Uso
 
@@ -101,3 +114,9 @@ para que macOS recuerde los permisos entre compilaciones.
 - `Sources/CopeteCore`: historial (SQLite), captura y reglas de privacidad.
 - `Sources/CopeteCLI` y `Sources/copete-cli`: la orden `copete`.
 - `Sources/Copete`: barra de menús, panel, ajustes, atajo y pegado.
+
+## License
+
+Copyright (C) 2026 andreub
+
+[AGPL-3.0-or-later](LICENSE).
