@@ -117,7 +117,10 @@ final class AppModel: ObservableObject {
     func start() {
         monitor.onCapture = { [weak self] clip in
             guard let self else { return }
-            perform { try self.store.add(clip, limit: self.limit) }
+            perform {
+                try self.store.add(clip, limit: self.limit)
+                Shared.setCurrentClip(try self.store.newestID(), on: self.pasteboard, defaults: self.defaults)
+            }
         }
         monitor.start()
         imageEditor.onSave = { [weak self] id, image in
@@ -192,6 +195,7 @@ final class AppModel: ObservableObject {
             let rich = plainText == togglePlainText ? read { try store.richData(id: clip.id) } : nil
             monitor.write(text: clip.text, rtf: rich?.rtf, html: rich?.html)
         }
+        Shared.setCurrentClip(clip.id, on: pasteboard, defaults: defaults)
         closePanel()
         perform { try store.moveToTop(id: clip.id) }
         if directPaste { Paster.paste() }

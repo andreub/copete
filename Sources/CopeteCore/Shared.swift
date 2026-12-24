@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// What the app and the command line tool have in common.
 public enum Shared {
@@ -12,6 +12,19 @@ public enum Shared {
     public static let showPanelArgument = "--show-panel"
 
     public static let defaultLimit = 500
+
+    /// Remembers which clip is on the pasteboard, so that it can be told later without reading its
+    /// content: macOS may ask the user for permission for that.
+    public static func setCurrentClip(_ id: Int64?, on pasteboard: NSPasteboard, defaults: UserDefaults) {
+        defaults.set(id.map { ["clip": Int($0), "changeCount": pasteboard.changeCount] }, forKey: "currentClip")
+    }
+
+    /// nil if something else has been copied since, for example a password.
+    public static func currentClip(on pasteboard: NSPasteboard, defaults: UserDefaults) -> Int64? {
+        guard let saved = defaults.dictionary(forKey: "currentClip") as? [String: Int],
+              saved["changeCount"] == pasteboard.changeCount else { return nil }
+        return saved["clip"].map(Int64.init)
+    }
 
     public static func openStore() throws -> ClipStore {
         // Only this user can read the history.

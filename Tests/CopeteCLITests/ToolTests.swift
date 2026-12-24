@@ -15,19 +15,26 @@ import Testing
     var panels = 0
     var input: Data?
     var terminal = false
+    let home = FileManager.default.temporaryDirectory.appending(path: "copete-tests-\(UUID().uuidString)")
+    var environment = ["SHELL": "/bin/zsh"]
 
     init() throws {
         store = try ClipStore(path: ":memory:")
         defaults = try #require(UserDefaults(suiteName: suite))
     }
-    deinit { UserDefaults.standard.removePersistentDomain(forName: suite) }
+    deinit {
+        UserDefaults.standard.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: home)
+    }
 
-    @discardableResult func run(_ arguments: String...) -> Int32 {
+    @discardableResult func run(_ arguments: String...) -> Int32 { run(arguments) }
+    @discardableResult func run(_ arguments: [String]) -> Int32 {
         out = Data()
         errors = ""
         return Tool(store: { self.store }, pasteboard: pasteboard, defaults: defaults, input: { self.input },
                     output: { self.out += $0 }, errorOutput: { self.errors += $0 }, outputIsTerminal: terminal,
-                    notifyApp: { self.notifications += 1 }, openPanel: { self.panels += 1 }).run(arguments)
+                    notifyApp: { self.notifications += 1 }, openPanel: { self.panels += 1 },
+                    home: home, environment: environment).run(arguments)
     }
     var text: String { String(decoding: out, as: UTF8.self) }
 
@@ -38,11 +45,11 @@ import Testing
         #expect(run("add", "--name", "Dos líneas") == 0)
         #expect(notifications == 2)
         run("list")
-        #expect(text == "2   Dos líneas\n1   hola mundo\n")
+        #expect(text == "  2   Dos líneas\n  1   hola mundo\n")
         run("list", "MUNDO")
-        #expect(text == "1   hola mundo\n")
+        #expect(text == "  1   hola mundo\n")
         run("list", "-n", "1")
-        #expect(text == "2   Dos líneas\n")
+        #expect(text == "  2   Dos líneas\n")
         run("get", "last")
         #expect(text == "línea 1\nlínea 2")
     }
@@ -93,7 +100,7 @@ import Testing
         input = png
         #expect(run("add") == 0)
         run("list")
-        #expect(text == "1   Imagen 30 × 20\n")
+        #expect(text == "  1   Imagen 30 × 20\n")
         run("get", "1")
         #expect(out == png)
         terminal = true
@@ -110,12 +117,29 @@ import Testing
         #expect(run("add") == 1)
     }
 
+    @Test func withoutACommandItListsAndCopies() {
+        for text in ["a", "b", "c"] { run("add", text) }
+        #expect(run() == 0)
+        #expect(text == "  3   c\n  2   b\n  1   a\n")
+        #expect(run("1") == 0)
+        #expect(pasteboard.string(forType: .string) == "a")
+        run()
+        #expect(text == "▸ 1   a\n  3   c\n  2   b\n")
+        pasteboard.clearContents() // Something else is copied, that is not in the history.
+        pasteboard.setString("secret", forType: .string)
+        run()
+        #expect(!text.contains("▸") && !text.contains("secret"))
+        #expect(run("99") == 1)
+        #expect(run("2", "--plain") == 0)
+        #expect(run("1", "2") == 2)
+    }
+
     @Test func pinRenameDeleteAndClear() throws {
         for text in ["a", "b", "c"] { run("add", text) }
         run("pin", "1", "2")
         run("rename", "1", "Uno", "más")
         run("list")
-        #expect(text == "2 * b\n1 * Uno más\n3   c\n")
+        #expect(text == "  2 * b\n  1 * Uno más\n  3   c\n")
         run("rename", "1")
         run("unpin", "2")
         #expect(run("clear") == 2)
@@ -148,8 +172,10 @@ import Testing
     }
 
     @Test func usage() {
-        #expect(run() == 0)
-        #expect(text == Tool.help)
+        for arguments in [["-h"], ["--help"], ["help"], ["list", "--help"]] {
+            #expect(run(arguments) == 0)
+            #expect(text == Tool.help)
+        }
         #expect(run("nada") == 2)
         #expect(run("list", "--raro") == 2)
         #expect(run("list", "-n", "x") == 2)
@@ -161,9 +187,42 @@ import Testing
         #expect(panels == 1)
     }
 
+    @Test func completionKnowsEveryCommand() {
+        for (name, _) in Completion.commands {
+            #expect(Tool.help.contains("  \(name)"))
+            run(name, "--raro")
+            #expect(!errors.contains("no conozco la orden"), "\(name)")
+        }
+        run("add", "uno: dos\ttres")
+        run("__ids")
+        #expect(text == "1\tuno: dos tres\n")
+        #expect(run("completion", "tcsh") == 2)
+        #expect(run("completion") == 2)
+    }
+
+    @Test func completionInstallsOnceAndKeepsTheFile() throws {
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let real = home.appending(path: "dotfiles-zshrc"), link = home.appending(path: ".zshrc")
+        try "alias a=b".write(to: real, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+        #expect(run("completion", "install") == 0)
+        let first = try String(contentsOf: real, encoding: .utf8)
+        #expect(first.hasPrefix("alias a=b\n\n#"))
+        #expect(first.contains("copete completion zsh"))
+        #expect(run("completion", "install") == 0)
+        #expect(text.contains("ya estaba"))
+        #expect(try String(contentsOf: real, encoding: .utf8) == first)
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: link.path) == real.path)
+
+        #expect(run("completion", "install", "fish") == 0)
+        #expect(FileManager.default.fileExists(atPath: home.appending(path: ".config/fish/completions/copete.fish").path))
+        environment["SHELL"] = "/bin/tcsh"
+        #expect(run("completion", "install") == 2)
+    }
+
     @Test func listNeverPrintsTerminalSequences() {
         run("add", "a\u{1B}[31mb\u{9B}c")
         run("list")
-        #expect(text == "1   a [31mb c\n")
+        #expect(text == "  1   a [31mb c\n")
     }
 }

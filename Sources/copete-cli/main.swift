@@ -32,5 +32,7 @@ let tool = Tool(
     errorOutput: { try? FileHandle.standardError.write(contentsOf: Data($0.utf8)) },
     outputIsTerminal: isatty(STDOUT_FILENO) == 1,
     notifyApp: { notify(Shared.changed) },
-    openPanel: openPanel)
+    openPanel: openPanel,
+    home: .homeDirectory,
+    environment: ProcessInfo.processInfo.environment)
 exit(tool.run(Array(CommandLine.arguments.dropFirst())))

@@ -37,16 +37,21 @@ dependencias ni conexiones de red.
 abierta o cerrada; si está abierta, se actualiza al momento.
 
 ```sh
+copete                         # el historial, con el número de cada clip; ▸ es lo que hay en el portapapeles
+copete 12                      # pone el clip 12 en el portapapeles (--plain: sin formato)
 copete list factura            # busca; -n 50 para ver más, --json para scripts
-copete copy 12                 # pone el clip 12 en el portapapeles (--plain: sin formato)
 copete get last                # escribe el clip más reciente; -o foto.png para una imagen
 git diff | copete add --name "Mi diff"
 copete pin 12                  # también unpin, rename y delete
 copete private on              # también off y toggle
 copete open                    # abre el panel
+copete completion install      # autocompletado con el tabulador
 ```
 
-`copete help` lo explica todo. Las órdenes que cambian algo terminan con 0 si va bien, 1 si falla y 2 si están mal
+El autocompletado sirve para zsh, bash y fish, y propone también tus clips. `install` detecta tu terminal y añade una
+línea a `.zshrc` o `.bash_profile` (en fish, crea un fichero); `copete completion zsh` solo escribe el script.
+
+`copete --help` lo explica todo. Las órdenes que cambian algo terminan con 0 si va bien, 1 si falla y 2 si están mal
 escritas. En modo privado, `add` no guarda nada.
 
 ## Modo privado y privacidad

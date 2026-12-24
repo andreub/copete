@@ -13,11 +13,14 @@ public struct Tool {
     /// Tells the app that the history or the settings have changed.
     public var notifyApp: () -> Void
     public var openPanel: () throws -> Void
+    public var home: URL
+    public var environment: [String: String]
 
     public init(store: @escaping () throws -> ClipStore, pasteboard: NSPasteboard, defaults: UserDefaults,
                 input: @escaping () -> Data?, output: @escaping (Data) -> Void,
                 errorOutput: @escaping (String) -> Void, outputIsTerminal: Bool,
-                notifyApp: @escaping () -> Void, openPanel: @escaping () throws -> Void) {
+                notifyApp: @escaping () -> Void, openPanel: @escaping () throws -> Void,
+                home: URL, environment: [String: String]) {
         self.store = store
         self.pasteboard = pasteboard
         self.defaults = defaults
@@ -27,22 +30,26 @@ public struct Tool {
         self.outputIsTerminal = outputIsTerminal
         self.notifyApp = notifyApp
         self.openPanel = openPanel
+        self.home = home
+        self.environment = environment
     }
 
     struct Failure: Error {
         let message: String
         var code: Int32 = 1
         static func usage(_ message: String) -> Failure {
-            Failure(message: "\(message)\nPrueba: copete help", code: 2)
+            Failure(message: "\(message)\nPrueba: copete --help", code: 2)
         }
     }
 
     public static let help = """
-        Uso: copete <orden> [opciones]
+        Uso: copete                         Muestra el historial; ▸ es lo que hay en el portapapeles
+             copete ID [--plain]            Pone ese clip en el portapapeles
+             copete <orden> [opciones]
 
           list [texto] [-n N] [--json]   Lista los clips (20 por defecto), filtrados por texto
           get ID [-o FICHERO]            Escribe el contenido de un clip
-          copy ID [--plain]              Pone un clip en el portapapeles (--plain: sin formato)
+          copy ID [--plain]              Lo mismo que «copete ID» (--plain: sin formato)
           add [texto] [--name NOMBRE]    Guarda un clip; sin texto, lee la entrada estándar
           rename ID [nombre]             Cambia el nombre; sin nombre, lo quita
           pin ID...                      Fija clips
@@ -51,7 +58,9 @@ public struct Tool {
           clear --yes                    Borra todo el historial menos los clips fijados
           private [on|off|toggle]        Modo privado; sin nada, dice cómo está
           open                           Abre el panel de Copete
-          help                           Muestra esta ayuda
+          completion install             Activa el autocompletado con el tabulador en tu terminal
+          completion zsh|bash|fish       Solo escribe el script de autocompletado
+          -h, --help                     Muestra esta ayuda
 
         ID es el número que muestra «list», o «last» para el clip más reciente.
         Usa -- antes de un texto que empiece por guion.
@@ -73,7 +82,10 @@ public struct Tool {
     }
 
     private func execute(_ arguments: [String]) throws {
-        guard let command = arguments.first else { return write(Self.help) }
+        if arguments.prefix(while: { $0 != "--" }).contains(where: { $0 == "-h" || $0 == "--help" }) {
+            return write(Self.help)
+        }
+        let command = arguments.first ?? "list"
         var rest = Arguments(Array(arguments.dropFirst()))
         switch command {
         case "list", "ls": try list(&rest)
@@ -96,7 +108,13 @@ public struct Tool {
         case "open":
             try rest.finish(maximum: 0)
             try openPanel()
-        case "help", "-h", "--help": write(Self.help)
+        case "completion": try completion(&rest)
+        case "__ids": // For the completion scripts.
+            for clip in try store().all().prefix(100) { write("\(clip.id)\t\(Self.printable(String(clip.title.prefix(60))))\n") }
+        case "help": write(Self.help)
+        case _ where Int64(command) != nil || command == "last":
+            var all = Arguments(arguments)
+            try copy(&all)
         default: throw Failure.usage("no conozco la orden «\(command)»")
         }
     }
@@ -112,18 +130,22 @@ public struct Tool {
         }
         let query = try arguments.finish().joined(separator: " ")
         let clips = Array(ClipSearch.filter(try store().all(), query: query).prefix(limit))
+        let current = Shared.currentClip(on: pasteboard, defaults: defaults)
         if json {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
             encoder.dateEncodingStrategy = .iso8601
-            output(try encoder.encode(clips.map(ClipRecord.init)) + Data("\n".utf8))
+            output(try encoder.encode(clips.map { ClipRecord($0, current: $0.id == current) }) + Data("\n".utf8))
             return
+        }
+        if clips.isEmpty, outputIsTerminal {
+            return write(query.isEmpty ? "El historial está vacío\n" : "Sin resultados\n")
         }
         let width = clips.map { String($0.id).count }.max() ?? 0
         for clip in clips {
             let id = String(clip.id)
             let padding = String(repeating: " ", count: width - id.count)
-            write("\(padding)\(id) \(clip.pinned ? "*" : " ") \(Self.printable(clip.title))\n")
+            write("\(clip.id == current ? "▸" : " ") \(padding)\(id) \(clip.pinned ? "*" : " ") \(Self.printable(clip.title))\n")
         }
     }
 
@@ -158,7 +180,9 @@ public struct Tool {
             let rich = plain ? nil : try store.richData(id: clip.id)
             ClipboardMonitor.put(text: clip.text, rtf: rich?.rtf, html: rich?.html, on: pasteboard)
         }
+        Shared.setCurrentClip(clip.id, on: pasteboard, defaults: defaults)
         try store.moveToTop(id: clip.id)
+        if outputIsTerminal { write("Copiado: \(Self.printable(clip.title))\n") }
         notifyApp()
     }
 
@@ -229,6 +253,24 @@ public struct Tool {
         defaults.synchronize() // The app reads it as soon as it is notified.
         notifyApp()
         write(new ? "on\n" : "off\n")
+    }
+
+    private func completion(_ arguments: inout Arguments) throws {
+        let words = try arguments.finish(maximum: 2)
+        guard words.first == "install" else {
+            guard words.count == 1, let script = Completion.script(words[0]) else {
+                throw Failure.usage("completion admite install, zsh, bash o fish")
+            }
+            return write(script)
+        }
+        let shell = words.count == 2 ? words[1] : URL(filePath: environment["SHELL"] ?? "").lastPathComponent
+        guard Completion.shells.contains(shell) else {
+            throw Failure.usage("no conozco la terminal «\(shell)»; prueba: copete completion install zsh")
+        }
+        let (file, changed) = try Completion.install(shell: shell, home: home, environment: environment)
+        write(changed
+            ? "Autocompletado de \(shell) activado en \(file.path)\nAbre una terminal nueva para usarlo.\n"
+            : "El autocompletado de \(shell) ya estaba activado en \(file.path)\n")
     }
 
     // MARK: - Helpers
@@ -305,8 +347,11 @@ private struct ClipRecord: Encodable {
     let source: String?
     let date: Date
     let pinned: Bool
+    /// It is on the pasteboard now.
+    let current: Bool
 
-    init(_ clip: Clip) {
+    init(_ clip: Clip, current: Bool) {
+        self.current = current
         id = clip.id
         type = !clip.files.isEmpty ? "files" : clip.imageSize != nil ? "image" : "text"
         title = clip.title
