@@ -9,8 +9,11 @@ final class AppModel: ObservableObject {
     /// The text field also writes the same value when it gets the focus: that must not move the selection.
     @Published var query = "" { didSet { if query != oldValue { selection = 0 } } }
     @Published var selection = 0
-    /// Row to bring into view; only the keyboard sets it, so that the list never moves under the mouse.
-    @Published private(set) var scrollTarget: Int64?
+    /// Changes when the selected row must come into view. Only the keyboard asks for it, so that the
+    /// list never moves under the mouse.
+    @Published private(set) var scrollRequests = 0
+    /// Where the selected row is in the panel, from the top left corner.
+    var selectedRowFrame = CGRect.null
     @Published var previewing = false { didSet { if previewing != oldValue { previewChanged() } } }
     @Published var theme: Theme { didSet { save(theme.rawValue, "theme") } }
     @Published private(set) var clipboardBlocked = false
@@ -159,9 +162,11 @@ final class AppModel: ObservableObject {
         return results.indices.contains(selection) ? results[selection] : nil
     }
 
+    func scrollToSelection() { scrollRequests += 1 }
+
     func moveSelection(by offset: Int) {
         selection = max(0, min(results.count - 1, selection + offset))
-        scrollTarget = selectedClip?.id
+        scrollToSelection()
     }
 
     /// What choosing a clip does with the current settings.

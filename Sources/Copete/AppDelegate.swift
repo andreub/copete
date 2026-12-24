@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 case "editor": model.selectedClip.map(model.edit)
                 case "settings": showSettings()
                 case "private": model.privateMode = true
-                case "menu": DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.panel.showFirstContextMenu() }
+                case "menu": DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.panel.showContextMenu() }
                 default: break
                 }
             }

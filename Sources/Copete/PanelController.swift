@@ -89,13 +89,30 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// For screenshots: the context menu of the first clip.
-    func showFirstContextMenu() {
-        guard let event = NSEvent.mouseEvent(
-            with: .rightMouseDown, location: NSPoint(x: 150, y: Self.size.height - 68), modifierFlags: [],
-            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
-            context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
-        panel.sendEvent(event)
+    /// Opens the context menu of the selected clip, ready to use with the arrow keys.
+    func showContextMenu() {
+        guard panel.isVisible, model.selectedClip != nil else { return }
+        model.scrollToSelection()
+        // Wait for the list to scroll before reading where the row is.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [self] in
+            let row = model.selectedRowFrame
+            guard panel.isVisible, !row.isNull else { return }
+            // SwiftUI cannot open a context menu by itself, so send it a right click...
+            let click = NSEvent.mouseEvent(
+                with: .rightMouseDown, location: NSPoint(x: row.minX + 60, y: Self.size.height - row.midY),
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+            // ...and a down arrow, which the open menu reads to select its first item.
+            let arrow = String(UnicodeScalar(NSDownArrowFunctionKey)!)
+            let down = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber, context: nil,
+                characters: arrow, charactersIgnoringModifiers: arrow, isARepeat: false,
+                keyCode: UInt16(kVK_DownArrow))
+            guard let click, let down else { return }
+            NSApp.postEvent(down, atStart: false)
+            panel.sendEvent(click)
+        }
     }
 
     private func updatePreview() {
@@ -152,13 +169,19 @@ final class PanelController: NSObject, NSWindowDelegate {
             model.privateMode.toggle()
             return true
         }
+        // Control-Return is the macOS shortcut for context menus.
+        if modifiers == .control, Int(event.keyCode) == kVK_Return {
+            showContextMenu()
+            return true
+        }
         guard modifiers.isEmpty || modifiers == .option else { return false }
         switch Int(event.keyCode) {
         case kVK_Return, kVK_ANSI_KeypadEnter:
             model.use(at: model.selection, togglePlainText: modifiers == .option)
         case kVK_DownArrow where modifiers.isEmpty: model.moveSelection(by: 1)
         case kVK_UpArrow where modifiers.isEmpty: model.moveSelection(by: -1)
-        // While searching, the space bar types a space.
+        // While searching, these two keys belong to the text.
+        case kVK_RightArrow where modifiers.isEmpty && model.query.isEmpty: showContextMenu()
         case kVK_Space where modifiers.isEmpty && model.query.isEmpty: model.previewing.toggle()
         case kVK_Escape where model.previewing: model.previewing = false
         case kVK_Escape: close()

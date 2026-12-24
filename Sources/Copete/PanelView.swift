@@ -58,8 +58,8 @@ struct PanelView: View {
                 }
                 .padding(6)
             }
-            .onChange(of: model.scrollTarget) { _, id in
-                if let id { proxy.scrollTo(id) }
+            .onChange(of: model.scrollRequests) {
+                if let id = model.selectedClip?.id { proxy.scrollTo(id) }
             }
         }
     }
@@ -140,6 +140,9 @@ private struct ClipRow: View {
         .background(selected ? AnyShapeStyle(model.theme.accent.opacity(0.25)) : AnyShapeStyle(.clear),
                     in: RoundedRectangle(cornerRadius: 6))
         .contentShape(Rectangle())
+        .onGeometryChange(for: CGRect.self) { [selected] in selected ? $0.frame(in: .global) : .null } action: {
+            if !$0.isNull { model.selectedRowFrame = $0 }
+        }
         .onTapGesture { model.use(clip, togglePlainText: NSEvent.modifierFlags.contains(.option)) }
         .onHover { inside in
             hovering = inside

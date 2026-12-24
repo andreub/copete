@@ -13,6 +13,7 @@ dependencias ni conexiones de red.
   vas a pulsar. Los clips fijados van arriba y no caducan.
 - **Vista previa:** también con la barra espaciadora (si no estás buscando) o ⌘Y. Los archivos usan Quick Look.
 - **Clic derecho en un clip:** todas las acciones. Indica qué hace el clic normal y qué hace ⌥ clic.
+  Con el teclado: → (si no estás buscando) o ⌃↩ sobre el clip elegido; luego ↑ ↓ y ↩.
 - **Editar (⌘E):** cambia el texto o el nombre de un clip. El nombre también sirve para buscar.
 - **Editar imágenes:** se abren en Vista Previa y el clip se actualiza cada vez que guardas (⌘S). Para ponerles
   nombre: clic derecho › Cambiar nombre.
