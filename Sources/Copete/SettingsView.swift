@@ -24,6 +24,7 @@ struct SettingsView: View {
                 Picker("Tema", selection: $model.theme) {
                     ForEach(Theme.allCases) { Text($0.label).tag($0) }
                 }
+                Toggle("Mostrar siempre la vista previa al abrir", isOn: $model.previewOnOpen)
             }
             Section("Al elegir un clip") {
                 Toggle("Pegar directamente en la app activa", isOn: $model.directPaste)

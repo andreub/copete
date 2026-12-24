@@ -12,6 +12,7 @@ dependencias ni conexiones de red.
 - **Botones al pasar el ratón por un clip:** vista previa, editar, fijar y borrar. Se resalta el que
   vas a pulsar. Los clips fijados van arriba y no caducan.
 - **Vista previa:** también con la barra espaciadora (si no estás buscando) o ⌘Y. Los archivos usan Quick Look.
+  En Ajustes puedes hacer que salga siempre al abrir el panel.
 - **Clic derecho en un clip:** todas las acciones. Indica qué hace el clic normal y qué hace ⌥ clic.
   Con el teclado: → (si no estás buscando) o ⌃↩ sobre el clip elegido; luego ↑ ↓ y ↩.
 - **Editar (⌘E):** cambia el texto o el nombre de un clip. El nombre también sirve para buscar.

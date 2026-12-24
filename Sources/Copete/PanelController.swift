@@ -84,6 +84,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
         panel.setFrameOrigin(origin)
         panel.makeKeyAndOrderFront(nil)
+        if model.previewOnOpen { model.previewing = true }
         outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.close() }
         }
@@ -183,7 +184,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         // While searching, these two keys belong to the text.
         case kVK_RightArrow where modifiers.isEmpty && model.query.isEmpty: showContextMenu()
         case kVK_Space where modifiers.isEmpty && model.query.isEmpty: model.previewing.toggle()
-        case kVK_Escape where model.previewing: model.previewing = false
+        // A preview that opens by itself closes together with the panel.
+        case kVK_Escape where model.previewing && !model.previewOnOpen: model.previewing = false
         case kVK_Escape: close()
         default: return false
         }

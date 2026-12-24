@@ -21,6 +21,7 @@ final class AppModel: ObservableObject {
 
     @Published var privateMode: Bool { didSet { save(privateMode, "privateMode") } }
     @Published var plainText: Bool { didSet { save(plainText, "plainText") } }
+    @Published var previewOnOpen: Bool { didSet { save(previewOnOpen, "previewOnOpen") } }
     @Published var directPaste: Bool { didSet { save(directPaste, "directPaste") } }
     @Published var excluded: [String] { didSet { save(excluded, "excluded") } }
     @Published var shortcut: Shortcut { didSet { save(shortcut.rawValue, "shortcut") } }
@@ -63,6 +64,7 @@ final class AppModel: ObservableObject {
         defaults.register(defaults: ["limit": 500, "excluded": Self.passwordApps])
         privateMode = defaults.bool(forKey: "privateMode")
         plainText = defaults.bool(forKey: "plainText")
+        previewOnOpen = defaults.bool(forKey: "previewOnOpen")
         directPaste = defaults.bool(forKey: "directPaste")
         excluded = defaults.stringArray(forKey: "excluded") ?? []
         shortcut = Shortcut(rawValue: defaults.string(forKey: "shortcut") ?? "") ?? .none

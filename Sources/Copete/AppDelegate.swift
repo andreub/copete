@@ -47,10 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     CommandLine.arguments.first { $0.hasPrefix("--\(name)=") }.map { String($0.dropFirst(name.count + 3)) }
                 }
                 if let theme = option("theme").flatMap(Theme.init) { model.theme = theme }
+                if option("show") == "preview" { model.previewOnOpen = true }
                 panel.show(below: statusItem.button)
                 model.selection = option("select").flatMap { Int($0) } ?? 0
                 switch option("show") {
-                case "preview": model.previewing = true
                 case "editor": model.selectedClip.map(model.edit)
                 case "settings": showSettings()
                 case "private": model.privateMode = true
