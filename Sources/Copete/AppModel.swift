@@ -220,7 +220,7 @@ final class AppModel: ObservableObject {
         alert.messageText = "¿Borrar el historial?"
         alert.informativeText = "Los clips fijados se conservan. No se puede deshacer."
         alert.addButton(withTitle: "Borrar").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancelar")
+        alert.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1B}" // Only automatic for "Cancel".
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn { perform { try store.clearUnpinned() } }
     }

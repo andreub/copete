@@ -93,7 +93,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         ).map(window.sendEvent)
                     }
                 case "keys":
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.panel.press("P", [.command, .shift]) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        for key in ["F", "P"] { self.panel.press(key, [.command, .shift]) }
+                    }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { self.panel.press(",", .command) }
                 case "click":
                     model.previewing = true
@@ -133,7 +135,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         privateItem.keyEquivalentModifierMask = [.command, .shift]
         privateItem.state = model.privateMode ? .on : .off
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Borrar historial…", action: #selector(clearHistory), keyEquivalent: "")
+        menu.addItem(withTitle: "Borrar historial…", action: #selector(clearHistory), keyEquivalent: "\u{8}")
+            .keyEquivalentModifierMask = [.command, .shift]
         menu.addItem(withTitle: "Ajustes…", action: #selector(showSettings), keyEquivalent: ",")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Salir de Copete", action: #selector(quit), keyEquivalent: "q")

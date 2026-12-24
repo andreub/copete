@@ -25,7 +25,8 @@ dependencias ni conexiones de red.
 - **Buscar:** escribe con el panel abierto. No importan las mayúsculas ni los acentos. «imagen» muestra solo
   las imágenes y los textos con esa palabra.
 - **Clic derecho en el icono:** modo privado, borrar historial, ajustes y salir.
-- **Teclado (opcional):** ↑ ↓ y ↩, ⌘1–⌘0 para los diez primeros, ⎋ para cerrar, ⇧⌘P para el modo privado y ⌘, para los ajustes (⎋ los cierra). En Ajustes puedes
+- **Teclado (opcional):** ↑ ↓ y ↩, ⌘1–⌘0 para los diez primeros, ⎋ para cerrar, ⇧⌘F para quitar el formato, ⇧⌘P para el
+  modo privado, ⇧⌘⌫ para borrar el historial (pide confirmación) y ⌘, para los ajustes (⎋ los cierra). En Ajustes puedes
   activar un atajo global que abre el panel junto al cursor.
 - **Formato:** por defecto se conserva. «Sin formato» lo quita; ⌥ al elegir hace lo contrario.
 - **Pegar directamente:** opcional, en Ajustes. Necesita el permiso de Accesibilidad.

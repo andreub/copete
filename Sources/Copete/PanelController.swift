@@ -221,6 +221,14 @@ final class PanelController: NSObject, NSWindowDelegate {
             showContextMenu()
             return true
         }
+        if modifiers == [.command, .shift], event.charactersIgnoringModifiers?.lowercased() == "f" {
+            model.plainText.toggle()
+            return true
+        }
+        if modifiers == [.command, .shift], Int(event.keyCode) == kVK_Delete {
+            model.confirmClear()
+            return true
+        }
         guard modifiers.isEmpty || modifiers == .option else { return false }
         switch Int(event.keyCode) {
         case kVK_Return, kVK_ANSI_KeypadEnter:

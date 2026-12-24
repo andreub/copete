@@ -69,21 +69,29 @@ struct PanelView: View {
 
     private var footer: some View {
         HStack {
-            Toggle("Sin formato", isOn: $model.plainText)
+            Toggle(isOn: $model.plainText) {
+                HStack(spacing: 4) {
+                    Text("Sin formato")
+                    hint("⇧⌘F")
+                }
+            }
                 .toggleStyle(.checkbox)
-                .help("Quita fuentes, colores y estilos. ⌥ al elegir un clip hace lo contrario.")
+                .help("Quita fuentes, colores y estilos (⇧⌘F). ⌥ al elegir un clip hace lo contrario.")
             Spacer()
             Toggle(isOn: $model.privateMode) {
                 HStack(spacing: 4) {
-                    Text("Modo privado")
+                    Text("Privado")
                     hint("⇧⌘P")
                 }
             }
                 .toggleStyle(.switch)
                 .controlSize(.mini)
-                .help("Mientras está activo no se guarda nada de lo que copies (⇧⌘P)")
-            Button { model.confirmClear() } label: { Image(systemName: "trash").foregroundStyle(model.theme.accent) }
-                .help("Borrar historial")
+                .help("Modo privado: mientras está activo no se guarda nada de lo que copies (⇧⌘P)")
+            Button { model.confirmClear() } label: { HStack(spacing: 4) {
+                Image(systemName: "trash").foregroundStyle(model.theme.accent)
+                hint("⇧⌘⌫")
+            } }
+                .help("Borrar historial (⇧⌘⌫)")
                 .accessibilityLabel("Borrar historial")
             Button { model.openSettings() } label: { HStack(spacing: 4) {
                 Image(systemName: "gearshape").foregroundStyle(model.theme.accent)
