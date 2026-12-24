@@ -19,7 +19,7 @@ func openPanel() throws {
     open.arguments = (app.map { [$0] } ?? ["-b", Shared.bundleID]) + ["--args", Shared.showPanelArgument]
     try open.run()
     open.waitUntilExit()
-    if open.terminationStatus != 0 { throw StoreError(description: "no se ha podido abrir Copete") }
+    if open.terminationStatus != 0 { throw StoreError(description: tr("could not open Copete", "no se ha podido abrir Copete")) }
 }
 
 let tool = Tool(

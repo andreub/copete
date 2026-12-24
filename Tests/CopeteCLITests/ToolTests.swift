@@ -102,7 +102,7 @@ import Testing
         input = png
         #expect(run("add") == 0)
         run("list")
-        #expect(text == "  1   Imagen 30 × 20\n")
+        #expect(text == "  1   \(tr("Image", "Imagen")) 30 × 20\n")
         run("get", "1")
         #expect(out == png)
         terminal = true
@@ -216,7 +216,7 @@ import Testing
         for (name, _) in Completion.commands {
             #expect(Tool.help.contains("  \(name)"))
             run(name, "--raro") // Never reaches the action.
-            #expect(!errors.contains("no conozco la orden"), "\(name)")
+            #expect(!errors.contains(tr("unknown command", "no conozco la orden")), "\(name)")
         }
         run("add", "uno: dos\ttres")
         run("__ids")
@@ -235,7 +235,7 @@ import Testing
         #expect(first.hasPrefix("alias a=b\n\n#"))
         #expect(first.contains("copete completion zsh"))
         #expect(run("completion", "install") == 0)
-        #expect(text.contains("ya estaba"))
+        #expect(text.contains(tr("already", "ya estaba")))
         #expect(try String(contentsOf: real, encoding: .utf8) == first)
         #expect(try FileManager.default.destinationOfSymbolicLink(atPath: link.path) == real.path)
 

@@ -38,11 +38,40 @@ public struct Tool {
         let message: String
         var code: Int32 = 1
         static func usage(_ message: String) -> Failure {
-            Failure(message: "\(message)\nPrueba: copete --help", code: 2)
+            Failure(message: tr("\(message)\nTry: copete --help", "\(message)\nPrueba: copete --help"), code: 2)
         }
     }
 
-    public static let help = """
+    public static let help = tr(englishHelp, spanishHelp)
+
+    private static let englishHelp = """
+        Usage: copete                       Show the history; ▸ is what is on the clipboard
+               copete ID [--plain]          Put that clip on the clipboard
+               copete <command> [options]
+
+          list [text] [-n N] [--json]    List the clips, most recent first (20 by default)
+          get ID [-o FILE]               Write the content of a clip
+          copy ID [--plain]              Same as "copete ID" (--plain: without formatting)
+          add [text] [--name NAME]       Save a clip; without text, read standard input
+          rename ID [name]               Change the name; without a name, remove it
+          pin ID...                      Pin clips
+          unpin ID...                    Unpin clips
+          delete ID...                   Delete clips
+          clear --yes                    Delete the whole history except pinned clips
+          private [on|off|status]        Switch private mode; status only shows it
+          open                           Open the panel
+          completion install             Set up completion with the Tab key in your shell
+          completion zsh|bash|fish       Only write the completion script
+          -h, --help                     Show this help
+
+        ID is the number shown by "list": 1 is always the last clip copied or used, so the
+        numbers change when you copy. For scripts, id:N (from "add" or "list --json") does not.
+        In the list, * is a pinned clip and ▸ the one on the clipboard.
+        Use -- before a text that starts with a hyphen.
+
+        """
+
+    private static let spanishHelp = """
         Uso: copete                         Muestra el historial; ▸ es lo que hay en el portapapeles
              copete ID [--plain]            Pone ese clip en el portapapeles
              copete <orden> [opciones]
@@ -100,13 +129,13 @@ public struct Tool {
         case "delete", "rm":
             try change(&rest) {
                 try $0.delete(id: $1.id)
-                if outputIsTerminal { write("Borrado: \(Self.printable($1.title))\n") }
+                if outputIsTerminal { write(tr("Deleted: \(Self.printable($1.title))\n", "Borrado: \(Self.printable($1.title))\n")) }
             }
         case "clear":
             let confirmed = rest.flag("--yes")
             try rest.finish(maximum: 0)
             guard confirmed else {
-                throw Failure.usage("esto borra el historial (menos lo fijado). Confírmalo con: copete clear --yes")
+                throw Failure.usage(tr("this deletes the history (except pinned clips). Confirm it with: copete clear --yes", "esto borra el historial (menos lo fijado). Confírmalo con: copete clear --yes"))
             }
             try store().clearUnpinned()
             notifyApp()
@@ -121,7 +150,7 @@ public struct Tool {
         case _ where Int(command) != nil || command == "last" || command.hasPrefix("id:"):
             var all = Arguments(arguments)
             try copy(&all)
-        default: throw Failure.usage("no conozco la orden «\(command)»")
+        default: throw Failure.usage(tr("unknown command: \(command)", "no conozco la orden «\(command)»"))
         }
     }
 
@@ -131,7 +160,7 @@ public struct Tool {
         let json = arguments.flag("--json")
         var limit = 20
         if let value = try arguments.option("-n") {
-            guard let number = Int(value), number > 0 else { throw Failure.usage("-n necesita un número mayor que 0") }
+            guard let number = Int(value), number > 0 else { throw Failure.usage(tr("-n needs a number greater than 0", "-n necesita un número mayor que 0")) }
             limit = number
         }
         let query = try arguments.finish().joined(separator: " ")
@@ -148,7 +177,7 @@ public struct Tool {
             return
         }
         if clips.isEmpty, outputIsTerminal {
-            return write(query.isEmpty ? "El historial está vacío\n" : "Sin resultados\n")
+            return write(query.isEmpty ? tr("The history is empty\n", "El historial está vacío\n") : tr("No results\n", "Sin resultados\n"))
         }
         let width = clips.map { String(numbers[$0.id] ?? 0).count }.max() ?? 0
         for clip in clips {
@@ -166,10 +195,10 @@ public struct Tool {
         let data = isImage ? try store.image(id: clip.id) ?? Data() : Data(clip.text.utf8)
         if let file {
             do { try data.write(to: URL(filePath: file), options: .withoutOverwriting) } catch CocoaError.fileWriteFileExists {
-                throw Failure(message: "\(file) ya existe")
+                throw Failure(message: tr("\(file) already exists", "\(file) ya existe"))
             }
         } else if isImage, outputIsTerminal {
-            throw Failure(message: "el clip \(clip.id) es una imagen: usa -o imagen.png o redirige la salida")
+            throw Failure(message: tr("that clip is an image: use -o image.png or redirect the output", "el clip \(clip.id) es una imagen: usa -o imagen.png o redirige la salida"))
         } else {
             output(data)
             if outputIsTerminal, !clip.text.hasSuffix("\n") { write("\n") }
@@ -183,7 +212,7 @@ public struct Tool {
         if !clip.files.isEmpty {
             ClipboardMonitor.put(files: clip.files, on: pasteboard)
         } else if clip.imageSize != nil {
-            guard let png = try store.image(id: clip.id) else { throw Failure(message: "falta la imagen") }
+            guard let png = try store.image(id: clip.id) else { throw Failure(message: tr("the image is missing", "falta la imagen")) }
             ClipboardMonitor.put(png: png, on: pasteboard)
         } else {
             let rich = plain ? nil : try store.richData(id: clip.id)
@@ -191,7 +220,7 @@ public struct Tool {
         }
         Shared.setCurrentClip(clip.id, on: pasteboard, defaults: defaults)
         try store.moveToTop(id: clip.id)
-        if outputIsTerminal { write("Copiado: \(Self.printable(clip.title))\n") }
+        if outputIsTerminal { write(tr("Copied: \(Self.printable(clip.title))\n", "Copiado: \(Self.printable(clip.title))\n")) }
         notifyApp()
     }
 
@@ -199,31 +228,31 @@ public struct Tool {
         let name = try arguments.option("--name")
         let words = try arguments.finish()
         guard !defaults.bool(forKey: "privateMode") else {
-            throw Failure(message: "el modo privado está activo: no se guarda nada")
+            throw Failure(message: tr("private mode is on: nothing is saved", "el modo privado está activo: no se guarda nada"))
         }
         var clip = CapturedClip(text: words.joined(separator: " "), sourceName: "copete")
         if words.isEmpty {
-            guard let data = input() else { throw Failure.usage("escribe un texto o pásalo por la entrada estándar") }
+            guard let data = input() else { throw Failure.usage(tr("write a text or pass it through standard input", "escribe un texto o pásalo por la entrada estándar")) }
             if let text = String(data: data, encoding: .utf8) {
                 clip.text = text.hasSuffix("\n") ? String(text.dropLast()) : text // As $(...) does in the shell.
             } else if let image = CapturedImage(data: data) {
                 clip.image = image
             } else {
-                throw Failure(message: "la entrada no es texto ni una imagen válida de hasta 20 MB")
+                throw Failure(message: tr("the input is neither text nor a valid image of up to 20 MB", "la entrada no es texto ni una imagen válida de hasta 20 MB"))
             }
         }
         if clip.image == nil {
             guard !clip.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw Failure(message: "el texto está vacío")
+                throw Failure(message: tr("the text is empty", "el texto está vacío"))
             }
             guard clip.text.utf8.count <= RecordingPolicy.maximumBytes else {
-                throw Failure(message: "el texto pasa de 1 MB")
+                throw Failure(message: tr("the text is over 1 MB", "el texto pasa de 1 MB"))
             }
         }
         let limit = defaults.integer(forKey: "limit")
         let store = try store()
         try store.add(clip, limit: limit > 0 ? limit : Shared.defaultLimit)
-        guard let id = try store.newestID() else { throw Failure(message: "no se ha podido guardar") }
+        guard let id = try store.newestID() else { throw Failure(message: tr("it could not be saved", "no se ha podido guardar")) }
         if let name { try store.update(id: id, name: name, text: nil) }
         notifyApp()
         write("id:\(id)\n")
@@ -231,7 +260,7 @@ public struct Tool {
 
     private func rename(_ arguments: inout Arguments) throws {
         let words = try arguments.finish()
-        guard let first = words.first else { throw Failure.usage("falta el ID") }
+        guard let first = words.first else { throw Failure.usage(tr("the ID is missing", "falta el ID")) }
         let store = try store()
         let clip = try find([first], in: store)[0]
         try store.update(id: clip.id, name: words.dropFirst().joined(separator: " "), text: nil)
@@ -240,7 +269,7 @@ public struct Tool {
 
     private func change(_ arguments: inout Arguments, _ action: (ClipStore, Clip) throws -> Void) throws {
         let ids = try arguments.finish()
-        guard !ids.isEmpty else { throw Failure.usage("falta el ID") }
+        guard !ids.isEmpty else { throw Failure.usage(tr("the ID is missing", "falta el ID")) }
         let store = try store()
         // Finds them all before changing any.
         for clip in try find(ids, in: store) { try action(store, clip) }
@@ -256,7 +285,7 @@ public struct Tool {
         case "status": return write(current ? "on\n" : "off\n")
         case "on": new = true
         case "off": new = false
-        default: throw Failure.usage("private admite on, off o status")
+        default: throw Failure.usage(tr("private takes on, off or status", "private admite on, off o status"))
         }
         defaults.set(new, forKey: "privateMode")
         defaults.synchronize() // The app reads it as soon as it is notified.
@@ -268,25 +297,25 @@ public struct Tool {
         let words = try arguments.finish(maximum: 2)
         guard words.first == "install" else {
             guard words.count == 1, let script = Completion.script(words[0]) else {
-                throw Failure.usage("completion admite install, zsh, bash o fish")
+                throw Failure.usage(tr("completion takes install, zsh, bash or fish", "completion admite install, zsh, bash o fish"))
             }
             return write(script)
         }
         let shell = words.count == 2 ? words[1] : URL(filePath: environment["SHELL"] ?? "").lastPathComponent
         guard Completion.shells.contains(shell) else {
-            throw Failure.usage("no conozco la terminal «\(shell)»; prueba: copete completion install zsh")
+            throw Failure.usage(tr("unknown shell: \(shell). Try: copete completion install zsh", "no conozco la terminal «\(shell)»; prueba: copete completion install zsh"))
         }
         let (file, changed) = try Completion.install(shell: shell, home: home, environment: environment)
         write(changed
-            ? "Autocompletado de \(shell) activado en \(file.path)\nAbre una terminal nueva para usarlo.\n"
-            : "El autocompletado de \(shell) ya estaba activado en \(file.path)\n")
+            ? tr("Completion for \(shell) set up in \(file.path)\nOpen a new terminal to use it.\n", "Autocompletado de \(shell) activado en \(file.path)\nAbre una terminal nueva para usarlo.\n")
+            : tr("Completion for \(shell) was already set up in \(file.path)\n", "El autocompletado de \(shell) ya estaba activado en \(file.path)\n"))
     }
 
     // MARK: - Helpers
 
     private func oneClip(_ arguments: inout Arguments, in store: ClipStore) throws -> Clip {
         let ids = try arguments.finish(maximum: 1)
-        guard !ids.isEmpty else { throw Failure.usage("falta el ID") }
+        guard !ids.isEmpty else { throw Failure.usage(tr("the ID is missing", "falta el ID")) }
         return try find(ids, in: store)[0]
     }
 
@@ -298,7 +327,7 @@ public struct Tool {
             } else if let number = text == "last" ? 1 : Int(text), clips.indices.contains(number - 1) {
                 clips[number - 1]
             } else { nil }
-            guard let clip else { throw Failure(message: "no existe el clip «\(text)»") }
+            guard let clip else { throw Failure(message: tr("there is no clip \(text)", "no existe el clip «\(text)»")) }
             return clip
         }
     }
@@ -331,7 +360,7 @@ struct Arguments {
 
     mutating func option(_ name: String) throws -> String? {
         guard let index = words.firstIndex(of: name) else { return nil }
-        guard index + 1 < words.count else { throw Tool.Failure.usage("\(name) necesita un valor") }
+        guard index + 1 < words.count else { throw Tool.Failure.usage(tr("\(name) needs a value", "\(name) necesita un valor")) }
         let value = words[index + 1]
         words.removeSubrange(index...index + 1)
         return value
@@ -340,10 +369,10 @@ struct Arguments {
     /// The remaining words. Call it once all the options have been read.
     @discardableResult func finish(maximum: Int = .max) throws -> [String] {
         if let unknown = words.first(where: { $0.hasPrefix("-") && $0 != "-" }) {
-            throw Tool.Failure.usage("no conozco la opción \(unknown)")
+            throw Tool.Failure.usage(tr("unknown option: \(unknown)", "no conozco la opción \(unknown)"))
         }
         let all = words + literal
-        guard all.count <= maximum else { throw Tool.Failure.usage("sobra «\(all[maximum])»") }
+        guard all.count <= maximum else { throw Tool.Failure.usage(tr("unexpected argument: \(all[maximum])", "sobra «\(all[maximum])»")) }
         return all
     }
 }

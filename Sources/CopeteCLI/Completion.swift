@@ -1,3 +1,4 @@
+import CopeteCore
 import Foundation
 
 /// Scripts that complete `copete` with the Tab key, including the clips themselves.
@@ -5,18 +6,18 @@ enum Completion {
     static let shells = ["zsh", "bash", "fish"]
 
     static let commands: [(name: String, summary: String)] = [
-        ("list", "Lista los clips"),
-        ("get", "Escribe el contenido de un clip"),
-        ("copy", "Pone un clip en el portapapeles"),
-        ("add", "Guarda un clip"),
-        ("rename", "Cambia el nombre de un clip"),
-        ("pin", "Fija clips"),
-        ("unpin", "Suelta clips"),
-        ("delete", "Borra clips"),
-        ("clear", "Borra el historial menos los clips fijados"),
-        ("private", "Activa o desactiva el modo privado"),
-        ("open", "Abre el panel de Copete"),
-        ("completion", "Autocompletado de la terminal"),
+        ("list", tr("List the clips", "Lista los clips")),
+        ("get", tr("Write the content of a clip", "Escribe el contenido de un clip")),
+        ("copy", tr("Put a clip on the clipboard", "Pone un clip en el portapapeles")),
+        ("add", tr("Save a clip", "Guarda un clip")),
+        ("rename", tr("Rename a clip", "Cambia el nombre de un clip")),
+        ("pin", tr("Pin clips", "Fija clips")),
+        ("unpin", tr("Unpin clips", "Suelta clips")),
+        ("delete", tr("Delete clips", "Borra clips")),
+        ("clear", tr("Delete the history except pinned clips", "Borra el historial menos los clips fijados")),
+        ("private", tr("Turn private mode on or off", "Activa o desactiva el modo privado")),
+        ("open", tr("Open the panel", "Abre el panel de Copete")),
+        ("completion", tr("Shell completion", "Autocompletado de la terminal")),
     ]
 
     static func script(_ shell: String) -> String? {
@@ -44,7 +45,7 @@ enum Completion {
                         items=(
                 \(commands.map { "            '\($0.name):\($0.summary)'" }.joined(separator: "\n"))
                         )
-                        _describe -V 'orden' items
+                        _describe -V 'command' items
                         return
                     fi
                     case "$words[2] $words[CURRENT]" in
@@ -123,12 +124,12 @@ enum Completion {
                 complete -c copete -n '__fish_seen_subcommand_from get copy rename pin unpin delete' -k -a '(command copete __ids 2>/dev/null)'
                 complete -c copete -n '__fish_seen_subcommand_from private' -a 'on off status'
                 complete -c copete -n '__fish_seen_subcommand_from completion' -a 'install \(shells.joined(separator: " "))'
-                complete -c copete -n '__fish_seen_subcommand_from list' -s n -x -d 'Número de clips'
-                complete -c copete -n '__fish_seen_subcommand_from list' -l json -d 'Salida para scripts'
-                complete -c copete -n '__fish_seen_subcommand_from get' -s o -r -F -d 'Fichero de salida'
-                complete -c copete -n '__fish_seen_subcommand_from copy' -l plain -d 'Sin formato'
-                complete -c copete -n '__fish_seen_subcommand_from add' -l name -x -d 'Nombre del clip'
-                complete -c copete -n '__fish_seen_subcommand_from clear' -l yes -d 'Confirma el borrado'
+                complete -c copete -n '__fish_seen_subcommand_from list' -s n -x -d '\(tr("Number of clips", "Número de clips"))'
+                complete -c copete -n '__fish_seen_subcommand_from list' -l json -d '\(tr("Output for scripts", "Salida para scripts"))'
+                complete -c copete -n '__fish_seen_subcommand_from get' -s o -r -F -d '\(tr("Output file", "Fichero de salida"))'
+                complete -c copete -n '__fish_seen_subcommand_from copy' -l plain -d '\(tr("Without formatting", "Sin formato"))'
+                complete -c copete -n '__fish_seen_subcommand_from add' -l name -x -d '\(tr("Name of the clip", "Nombre del clip"))'
+                complete -c copete -n '__fish_seen_subcommand_from clear' -l yes -d '\(tr("Confirm", "Confirma el borrado"))'
 
                 """
         default: return nil
@@ -163,7 +164,7 @@ enum Completion {
         let handle = try FileHandle(forWritingTo: file)
         defer { try? handle.close() }
         try handle.seekToEnd()
-        try handle.write(contentsOf: Data("\(separator)# Copete: autocompletado\n\(line)".utf8))
+        try handle.write(contentsOf: Data("\(separator)# Copete: shell completion\n\(line)".utf8))
         return (file, true)
     }
 }

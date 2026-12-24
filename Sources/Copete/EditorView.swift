@@ -25,7 +25,7 @@ struct EditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            TextField("Nombre (opcional)", text: $name)
+            TextField(tr("Name (optional)", "Nombre (opcional)"), text: $name)
                 .textFieldStyle(.roundedBorder)
                 .focused($focus, equals: .name)
             if isText {
@@ -35,14 +35,14 @@ struct EditorView: View {
                     .frame(minHeight: 220)
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.separator))
                 if text != clip.text {
-                    Text("Al cambiar el texto se pierden sus fuentes, colores y estilos.")
+                    Text(tr("Changing the text removes its fonts, colors and styles.", "Al cambiar el texto se pierden sus fuentes, colores y estilos."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
             HStack {
                 Spacer()
-                Button("Cancelar", role: .cancel, action: close).keyboardShortcut(.cancelAction)
-                Button("Guardar") {
+                Button(tr("Cancel", "Cancelar"), role: .cancel, action: close).keyboardShortcut(.cancelAction)
+                Button(tr("Save", "Guardar")) {
                     model.update(clip, name: name, text: isText ? text : nil)
                     close()
                 }

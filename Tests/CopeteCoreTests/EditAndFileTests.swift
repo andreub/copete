@@ -50,7 +50,7 @@ import Testing
         _ = try add(CapturedClip(text: "", files: ["/tmp/uno.txt"]))
         #expect(try store.all().count == 3)
         #expect(try clip(id).files == paths)
-        #expect(try clip(id).title.hasPrefix("2 archivos: uno.txt") == true)
+        #expect(try clip(id).title.hasPrefix(tr("2 files: uno.txt", "2 archivos: uno.txt")) == true)
         try store.update(id: id, name: "", text: "x")
         #expect(try clip(id).files == paths)
     }

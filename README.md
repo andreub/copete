@@ -9,8 +9,8 @@ Its name is Spanish for the crest of a bird, like the one in the icon.
 
 ![Copete's panel with the preview of an image](docs/panel.png)
 
-> [!NOTE]
-> The app and the command line tool are only in Spanish for now. This page gives the Spanish label where you need it.
+The app and the command line tool are in English and Spanish. They follow the language of your Mac, or the one you
+choose for Copete in System Settings › General › Language & Region › Applications.
 
 ## Screenshots
 
@@ -20,7 +20,7 @@ The Blade Runner theme, which follows the light or dark mode of the system:
 
 | Private mode | Settings |
 |---|---|
-| ![Panel with the private mode notice](docs/modo-privado.png) | ![Settings window](docs/ajustes.png) |
+| ![Panel with the private mode notice](docs/private-mode.png) | ![Settings window](docs/settings.png) |
 
 ## Installation
 
@@ -47,16 +47,16 @@ open dist/Copete.app
   searching) or ⌃↩ on the selected clip, then ↑ ↓ and ↩.
 - **Edit (⌘E):** change the text or the name of a clip. You can also search by name.
 - **Edit images:** they open in Preview, and the clip is updated every time you save (⌘S). To name an image:
-  right-click › *Cambiar nombre*.
+  right-click › *Rename*.
 - **Themes:** System, Light, Dark, Cardinal, Forest, Night, Paper and
   [Blade Runner](https://github.com/andreub/blade-runner.nvim) (light or dark, like the system), in the settings.
-- **Search:** type with the panel open. Case and accents do not matter. `imagen` shows only the images, and the texts
+- **Search:** type with the panel open. Case and accents do not matter. `image` shows only the images, and the texts
   with that word.
 - **Right-click the icon:** private mode, clear history, settings and quit.
 - **Keyboard (optional):** ↑ ↓ and ↩, ⌘1–⌘0 for the first ten, ⎋ to close, ⇧⌘F for plain text, ⇧⌘P for private mode,
   ⇧⌘⌫ to clear the history (it asks first) and ⌘, for the settings (⎋ closes them). In the settings you can turn on a
   global shortcut that opens the panel next to the pointer.
-- **Formatting:** kept by default. *Sin formato* removes it; ⌥ when choosing a clip does the opposite.
+- **Formatting:** kept by default. *Plain text* removes it; ⌥ when choosing a clip does the opposite.
 - **Paste directly:** optional, in the settings. It needs the Accessibility permission.
 
 ## Command line
@@ -121,6 +121,7 @@ swift test                 # tests; they use private pasteboards
 ./scripts/make-icon.sh     # regenerates the icon if you change BirdShape.swift
 dist/Copete.app/Contents/MacOS/Copete --demo   # sample data, without touching your clipboard
 # with --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys|settings-escape, --select=N, --queries=a,b, --no-focus
+# COPETE_LANG=en or es forces the language, also in the tests
 ```
 
 The script signs with your "Apple Development" certificate if there is one (or the one in `COPETE_SIGN_IDENTITY`), so

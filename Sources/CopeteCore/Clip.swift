@@ -24,9 +24,9 @@ public struct Clip: Identifiable, Equatable, Sendable {
         if let name { return name }
         if !files.isEmpty {
             let names = files.prefix(5).map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
-            return files.count == 1 ? names : "\(files.count) archivos: \(names)"
+            return files.count == 1 ? names : tr("\(files.count) files: \(names)", "\(files.count) archivos: \(names)")
         }
-        if let imageSize { return "Imagen \(imageSize.width) × \(imageSize.height)" }
+        if let imageSize { return tr("Image \(imageSize.width) × \(imageSize.height)", "Imagen \(imageSize.width) × \(imageSize.height)") }
         let head = text.prefix(2_000)
         let line = head.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }

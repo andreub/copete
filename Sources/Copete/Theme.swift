@@ -1,4 +1,5 @@
 import AppKit
+import CopeteCore
 import SwiftUI
 
 enum Theme: String, CaseIterable, Identifiable {
@@ -8,13 +9,13 @@ enum Theme: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .system: "Sistema"
-        case .light: "Claro"
-        case .dark: "Oscuro"
-        case .cardinal: "Cardenal"
-        case .forest: "Bosque"
-        case .night: "Noche"
-        case .paper: "Papel"
+        case .system: tr("System", "Sistema")
+        case .light: tr("Light", "Claro")
+        case .dark: tr("Dark", "Oscuro")
+        case .cardinal: tr("Cardinal", "Cardenal")
+        case .forest: tr("Forest", "Bosque")
+        case .night: tr("Night", "Noche")
+        case .paper: tr("Paper", "Papel")
         case .bladeRunner: "Blade Runner"
         }
     }

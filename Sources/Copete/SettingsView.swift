@@ -1,4 +1,5 @@
 import AppKit
+import CopeteCore
 import SwiftUI
 
 struct SettingsView: View {
@@ -8,45 +9,45 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("General") {
-                Toggle("Abrir al iniciar sesión", isOn: Binding(
+                Toggle(tr("Open at login", "Abrir al iniciar sesión"), isOn: Binding(
                     get: { model.launchAtLogin }, set: { model.launchAtLogin = $0 }))
-                Picker("Clips en el historial", selection: $model.limit) {
+                Picker(tr("Clips in the history", "Clips en el historial"), selection: $model.limit) {
                     ForEach(AppModel.limits, id: \.self) { Text("\($0)").tag($0) }
                 }
-                Picker("Atajo para abrir junto al cursor", selection: $model.shortcut) {
+                Picker(tr("Shortcut to open next to the pointer", "Atajo para abrir junto al cursor"), selection: $model.shortcut) {
                     ForEach(Shortcut.allCases) { Text($0.label).tag($0) }
                 }
                 if model.shortcutFailed {
-                    Text("Otra app ya usa ese atajo. Elige otro.").foregroundStyle(.red)
+                    Text(tr("Another app already uses that shortcut. Choose another one.", "Otra app ya usa ese atajo. Elige otro.")).foregroundStyle(.red)
                 }
             }
-            Section("Aspecto") {
-                Picker("Tema", selection: $model.theme) {
+            Section(tr("Appearance", "Aspecto")) {
+                Picker(tr("Theme", "Tema"), selection: $model.theme) {
                     ForEach(Theme.allCases) { Text($0.label).tag($0) }
                 }
-                Toggle("Mostrar siempre la vista previa al abrir", isOn: $model.previewOnOpen)
+                Toggle(tr("Always show the preview when opening", "Mostrar siempre la vista previa al abrir"), isOn: $model.previewOnOpen)
             }
-            Section("Al elegir un clip") {
-                Toggle("Pegar directamente en la app activa", isOn: $model.directPaste)
+            Section(tr("When choosing a clip", "Al elegir un clip")) {
+                Toggle(tr("Paste directly into the active app", "Pegar directamente en la app activa"), isOn: $model.directPaste)
                     .onChange(of: model.directPaste) { _, on in
                         if on, !Paster.isAllowed { Paster.requestPermission() }
                     }
                 if model.directPaste, !pasteAllowed {
-                    Text("Falta el permiso: Ajustes del Sistema › Privacidad y seguridad › Accesibilidad.")
+                    Text(tr("Permission needed: System Settings › Privacy & Security › Accessibility.", "Falta el permiso: Ajustes del Sistema › Privacidad y seguridad › Accesibilidad."))
                         .foregroundStyle(.secondary)
                 }
-                Toggle("Quitar el formato", isOn: $model.plainText)
+                Toggle(tr("Remove the formatting", "Quitar el formato"), isOn: $model.plainText)
             }
-            Section("Privacidad") {
-                Toggle("Modo privado (no guardar nada)", isOn: $model.privateMode)
+            Section(tr("Privacy", "Privacidad")) {
+                Toggle(tr("Private mode (save nothing)", "Modo privado (no guardar nada)"), isOn: $model.privateMode)
                 ForEach(model.excluded, id: \.self) { id in
                     HStack {
                         Text(name(of: id))
                         Spacer()
-                        Button("Quitar") { model.excluded.removeAll { $0 == id } }
+                        Button(tr("Remove", "Quitar")) { model.excluded.removeAll { $0 == id } }
                     }
                 }
-                Button("Excluir una app…", action: addApp)
+                Button(tr("Exclude an app…", "Excluir una app…"), action: addApp)
             }
         }
         .formStyle(.grouped)
@@ -65,7 +66,7 @@ struct SettingsView: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(filePath: "/Applications")
-        panel.prompt = "Excluir"
+        panel.prompt = tr("Exclude", "Excluir")
         guard panel.runModal() == .OK, let url = panel.url,
               let id = Bundle(url: url)?.bundleIdentifier, !model.excluded.contains(id) else { return }
         model.excluded.append(id)

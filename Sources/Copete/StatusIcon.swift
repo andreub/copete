@@ -1,4 +1,5 @@
 import AppKit
+import CopeteCore
 
 @MainActor
 enum StatusIcon {
@@ -22,7 +23,7 @@ enum StatusIcon {
             return true
         }
         image.isTemplate = true // Follows the light or dark menu bar.
-        image.accessibilityDescription = privateMode ? "Copete, modo privado" : "Copete"
+        image.accessibilityDescription = privateMode ? tr("Copete, private mode", "Copete, modo privado") : "Copete"
         return image
     }
 }

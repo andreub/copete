@@ -86,11 +86,11 @@ final class AppModel: ObservableObject {
         defaults.removePersistentDomain(forName: suite)
         let store = try ClipStore(path: ":memory:")
         let samples = [
-            ("Un saludo,\nEl equipo", "com.apple.mail", "Mail"),
+            (tr("Best regards,\nThe team", "Un saludo,\nEl equipo"), "com.apple.mail", "Mail"),
             ("git log --oneline --graph --all", "com.apple.Terminal", "Terminal"),
-            ("La reunión pasa a las 10:30", "com.apple.Notes", "Notas"),
-            ("func greet(name: String) -> String {\n    \"Hola, \\(name)\"\n}", "com.apple.dt.Xcode", "Xcode"),
-            ("Un párrafo largo que no cabe en una sola línea del panel y que por eso se recorta al final", "com.apple.TextEdit", "TextEdit"),
+            (tr("The meeting moves to 10:30", "La reunión pasa a las 10:30"), "com.apple.Notes", tr("Notes", "Notas")),
+            (tr("func greet(name: String) -> String {\n    \"Hello, \\(name)\"\n}", "func greet(name: String) -> String {\n    \"Hola, \\(name)\"\n}"), "com.apple.dt.Xcode", "Xcode"),
+            (tr("A long paragraph that does not fit on one line of the panel, so its end is cut off", "Un párrafo largo que no cabe en una sola línea del panel y que por eso se recorta al final"), "com.apple.TextEdit", "TextEdit"),
             ("https://www.swift.org/documentation/", "com.apple.Safari", "Safari"),
         ]
         for (text, id, name) in samples {
@@ -103,12 +103,12 @@ final class AppModel: ObservableObject {
         }
         if let image = picture.tiffRepresentation.flatMap(CapturedImage.init) {
             try store.add(CapturedClip(text: "", image: image, sourceBundleID: "com.apple.Preview",
-                                       sourceName: "Vista Previa"), limit: 500)
+                                       sourceName: tr("Preview", "Vista Previa")), limit: 500)
         }
         try store.add(CapturedClip(text: "", files: ["/System/Library/CoreServices/SystemVersion.plist"],
                                    sourceBundleID: "com.apple.finder", sourceName: "Finder"), limit: 500)
         if let last = try store.all().last {
-            try store.update(id: last.id, name: "Firma del correo", text: nil)
+            try store.update(id: last.id, name: tr("Email signature", "Firma del correo"), text: nil)
             try store.setPinned(true, id: last.id) }
         return AppModel(store: store, pasteboard: .withUniqueName(), defaults: defaults,
                         editFolder: URL.temporaryDirectory.appending(path: "copete-demo-edits"))
@@ -177,7 +177,7 @@ final class AppModel: ObservableObject {
     }
 
     /// What choosing a clip does with the current settings.
-    var clickVerb: String { directPaste && Paster.isAllowed ? "Pegar" : "Copiar" }
+    var clickVerb: String { directPaste && Paster.isAllowed ? tr("Paste", "Pegar") : tr("Copy", "Copiar") }
 
     func use(at index: Int, togglePlainText: Bool = false) {
         let results = results
@@ -221,10 +221,10 @@ final class AppModel: ObservableObject {
     func confirmClear() {
         closePanel()
         let alert = NSAlert()
-        alert.messageText = "¿Borrar el historial?"
-        alert.informativeText = "Los clips fijados se conservan. No se puede deshacer."
-        alert.addButton(withTitle: "Borrar").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1B}" // Only automatic for "Cancel".
+        alert.messageText = tr("Clear the history?", "¿Borrar el historial?")
+        alert.informativeText = tr("Pinned clips are kept. This cannot be undone.", "Los clips fijados se conservan. No se puede deshacer.")
+        alert.addButton(withTitle: tr("Clear", "Borrar")).hasDestructiveAction = true
+        alert.addButton(withTitle: tr("Cancel", "Cancelar")).keyEquivalent = "\u{1B}" // Only automatic for "Cancel".
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn { perform { try store.clearUnpinned() } }
     }

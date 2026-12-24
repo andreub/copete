@@ -11,7 +11,7 @@ struct PanelView: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Buscar", text: $model.query)
+                TextField(tr("Search", "Buscar"), text: $model.query)
                     .textFieldStyle(.plain)
                     .focused($searching)
             }
@@ -19,19 +19,19 @@ struct PanelView: View {
             .padding(12)
             ThemeDivider(theme: model.theme)
             if model.privateMode {
-                Label("Modo privado: no se guarda nada", systemImage: "eye.slash.fill")
+                Label(tr("Private mode: nothing is saved", "Modo privado: no se guarda nada"), systemImage: "eye.slash.fill")
                     .font(.callout.bold())
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
                     .background(Color.orange.opacity(0.25))
             }
             if model.clipboardBlocked {
-                notice("macOS limita el acceso al portapapeles", "exclamationmark.triangle", "Permitir…") {
+                notice(tr("macOS limits access to the clipboard", "macOS limita el acceso al portapapeles"), "exclamationmark.triangle", tr("Allow…", "Permitir…")) {
                     model.openClipboardPrivacy()
                 }
             }
             if results.isEmpty {
-                ContentUnavailableView(model.query.isEmpty ? "Copia algo y aparecerá aquí" : "Sin resultados",
+                ContentUnavailableView(model.query.isEmpty ? tr("Copy something and it will appear here", "Copia algo y aparecerá aquí") : tr("No results", "Sin resultados"),
                                        systemImage: "list.clipboard")
                     .frame(maxHeight: .infinity)
             } else {
@@ -71,34 +71,34 @@ struct PanelView: View {
         HStack {
             Toggle(isOn: $model.plainText) {
                 HStack(spacing: 4) {
-                    Text("Sin formato")
+                    Text(tr("Plain text", "Sin formato"))
                     hint("⇧⌘F")
                 }
             }
                 .toggleStyle(.checkbox)
-                .help("Quita fuentes, colores y estilos (⇧⌘F). ⌥ al elegir un clip hace lo contrario.")
+                .help(tr("Removes fonts, colors and styles (⇧⌘F). ⌥ when choosing a clip does the opposite.", "Quita fuentes, colores y estilos (⇧⌘F). ⌥ al elegir un clip hace lo contrario."))
             Spacer()
             Toggle(isOn: $model.privateMode) {
                 HStack(spacing: 4) {
-                    Text("Privado")
+                    Text(tr("Private", "Privado"))
                     hint("⇧⌘P")
                 }
             }
                 .toggleStyle(.switch)
                 .controlSize(.mini)
-                .help("Modo privado: mientras está activo no se guarda nada de lo que copies (⇧⌘P)")
+                .help(tr("Private mode: while it is on, nothing you copy is saved (⇧⌘P)", "Modo privado: mientras está activo no se guarda nada de lo que copies (⇧⌘P)"))
             Button { model.confirmClear() } label: { HStack(spacing: 4) {
                 Image(systemName: "trash").foregroundStyle(model.theme.accent)
                 hint("⇧⌘⌫")
             } }
-                .help("Borrar historial (⇧⌘⌫)")
-                .accessibilityLabel("Borrar historial")
+                .help(tr("Clear history (⇧⌘⌫)", "Borrar historial (⇧⌘⌫)"))
+                .accessibilityLabel(tr("Clear history", "Borrar historial"))
             Button { model.openSettings() } label: { HStack(spacing: 4) {
                 Image(systemName: "gearshape").foregroundStyle(model.theme.accent)
                 hint("⌘,")
             } }
-                .help("Ajustes (⌘,)")
-                .accessibilityLabel("Ajustes")
+                .help(tr("Settings (⌘,)", "Ajustes (⌘,)"))
+                .accessibilityLabel(tr("Settings", "Ajustes"))
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 12)
@@ -132,7 +132,7 @@ private struct ClipRow: View {
     var body: some View {
         HStack(spacing: 8) {
             icon.resizable().frame(width: 18, height: 18)
-                .help(clip.sourceName ?? "Origen desconocido")
+                .help(clip.sourceName ?? tr("Unknown source", "Origen desconocido"))
             if let file = clip.files.first {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: file)).resizable().frame(width: 18, height: 18)
             }
@@ -146,10 +146,10 @@ private struct ClipRow: View {
                 .help(clip.imageSize == nil ? String(clip.text.prefix(1_000)) : clip.title)
             if hovering {
                 HStack(spacing: 2) {
-                    action("eye", "Vista previa (espacio)") { model.previewing.toggle() }
-                    action("pencil", clip.imageSize == nil ? "Editar (⌘E)" : "Editar en Vista Previa (⌘E)") { model.edit(clip) }
-                    action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? "Soltar" : "Fijar") { model.togglePin(clip) }
-                    action("xmark", "Borrar", destructive: true) { model.delete(clip) }
+                    action("eye", tr("Preview (space)", "Vista previa (espacio)")) { model.previewing.toggle() }
+                    action("pencil", clip.imageSize == nil ? tr("Edit (⌘E)", "Editar (⌘E)") : tr("Edit in the Preview app (⌘E)", "Editar en Vista Previa (⌘E)")) { model.edit(clip) }
+                    action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? tr("Unpin", "Soltar") : tr("Pin", "Fijar")) { model.togglePin(clip) }
+                    action("xmark", tr("Delete", "Borrar"), destructive: true) { model.delete(clip) }
                 }
             } else {
                 if clip.pinned { Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary) }
@@ -173,33 +173,38 @@ private struct ClipRow: View {
         }
         .contextMenu {
             if clip.imageSize != nil || !clip.files.isEmpty {
-                clickAction(model.clickVerb, "clic", "cursorarrow.click") { model.use(clip) }
+                clickAction(model.clickVerb, tr("click", "clic"), "cursorarrow.click") { model.use(clip) }
             } else {
                 // The first one is always what a plain click does.
-                clickAction("\(model.clickVerb) \(model.plainText ? "sin" : "con") formato", "clic", "cursorarrow.click") {
+                clickAction(copyTitle(plain: model.plainText), tr("click", "clic"), "cursorarrow.click") {
                     model.use(clip)
                 }
-                clickAction("\(model.clickVerb) \(model.plainText ? "con" : "sin") formato", "⌥ clic", "option") {
+                clickAction(copyTitle(plain: !model.plainText), tr("⌥ click", "⌥ clic"), "option") {
                     model.use(clip, togglePlainText: true)
                 }
             }
             Divider()
-            Button("Vista previa") {
+            Button(tr("Preview", "Vista previa")) {
                 model.selection = index
                 model.previewing = true
             }
             if clip.imageSize != nil {
-                Button("Editar en Vista Previa") { model.edit(clip) }
-                Button("Cambiar nombre…") { model.openEditor(clip) }
+                Button(tr("Edit in the Preview app", "Editar en Vista Previa")) { model.edit(clip) }
+                Button(tr("Rename…", "Cambiar nombre…")) { model.openEditor(clip) }
             } else {
-                Button("Editar…") { model.openEditor(clip) }
+                Button(tr("Edit…", "Editar…")) { model.openEditor(clip) }
             }
-            Button(clip.pinned ? "Soltar" : "Fijar") { model.togglePin(clip) }
-            Button("Borrar", role: .destructive) { model.delete(clip) }
+            Button(clip.pinned ? tr("Unpin", "Soltar") : tr("Pin", "Fijar")) { model.togglePin(clip) }
+            Button(tr("Delete", "Borrar"), role: .destructive) { model.delete(clip) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { model.use(clip) }
+    }
+
+    private func copyTitle(plain: Bool) -> String {
+        plain ? tr("\(model.clickVerb) as Plain Text", "\(model.clickVerb) sin formato")
+            : tr("\(model.clickVerb) with Formatting", "\(model.clickVerb) con formato")
     }
 
     /// A menu item that also says which click does the same.

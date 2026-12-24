@@ -33,10 +33,10 @@ func sampleImage(_ type: NSBitmapImageRep.FileType, width: Int = 400, shade: CGF
         try store.add(first, limit: 10)
         let clips = try store.all()
         #expect(clips.count == 3)
-        #expect(clips[0].title == "Imagen 400 × 100")
+        #expect(clips[0].title == tr("Image 400 × 100", "Imagen 400 × 100"))
         #expect(try store.image(id: clips[0].id) == first.image?.png)
         #expect(try store.thumbnail(id: clips[0].id) == first.image?.thumbnail)
-        #expect(ClipSearch.filter(clips, query: "imagen").count == 2)
+        #expect(ClipSearch.filter(clips, query: tr("image", "imagen")).count == 2)
     }
 
     @Test func imageSpaceLimitDropsOldestButKeepsPinnedAndText() throws {

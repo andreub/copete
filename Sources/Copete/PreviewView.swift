@@ -17,7 +17,7 @@ struct PreviewView: View {
                     }
                     Spacer()
                     // The whole preview takes the click: see ClickPanel.
-                    Label("Clic para editar", systemImage: "pencil")
+                    Label(tr("Click to edit", "Clic para editar"), systemImage: "pencil")
                         .font(.caption)
                         .foregroundStyle(model.theme.accent)
                         .fixedSize()
@@ -50,9 +50,9 @@ struct PreviewView: View {
         let size: String? = if let size = clip.imageSize {
             "\(size.width) × \(size.height)"
         } else if clip.files.isEmpty {
-            "\(clip.text.count) caracteres"
+            tr("\(clip.text.count) characters", "\(clip.text.count) caracteres")
         } else { nil }
-        return [clip.sourceName, clip.date.formatted(date: .abbreviated, time: .shortened), size]
+        return [clip.sourceName, clip.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Language.locale)), size]
             .compactMap { $0 }.joined(separator: " · ")
     }
 }

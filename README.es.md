@@ -7,17 +7,20 @@
 Historial del portapapeles para la barra de menús de macOS. App nativa (Swift), sin
 dependencias ni conexiones de red.
 
-![Panel de Copete con la vista previa de una imagen](docs/panel.png)
+La app y la orden `copete` están en inglés y en español. Siguen el idioma de tu Mac, o el que elijas para Copete en
+Ajustes del Sistema › General › Idioma y región › Aplicaciones.
+
+![Panel de Copete con la vista previa de una imagen](docs/es/panel.png)
 
 ## Capturas
 
 Tema Blade Runner, que sigue el modo claro u oscuro del sistema:
 
-![Panel y vista previa con el tema Blade Runner](docs/blade-runner.png)
+![Panel y vista previa con el tema Blade Runner](docs/es/blade-runner.png)
 
 | Modo privado | Ajustes |
 |---|---|
-| ![Panel con el aviso de modo privado](docs/modo-privado.png) | ![Ventana de ajustes](docs/ajustes.png) |
+| ![Panel con el aviso de modo privado](docs/es/private-mode.png) | ![Ventana de ajustes](docs/es/settings.png) |
 
 ## Instalación
 
@@ -120,6 +123,7 @@ swift test                 # pruebas; usan portapapeles privados
 ./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
 dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
 # con --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys|settings-escape, --select=N, --queries=a,b, --no-focus
+# COPETE_LANG=en o es fuerza el idioma, también en las pruebas
 ```
 
 El script firma con tu certificado «Apple Development» si existe (o el de `COPETE_SIGN_IDENTITY`),

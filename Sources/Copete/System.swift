@@ -1,11 +1,18 @@
 import AppKit
 import Carbon.HIToolbox
+import CopeteCore
 
 enum Shortcut: String, CaseIterable, Identifiable {
     case none = "", shiftCommandV = "⇧⌘V", controlCommandV = "⌃⌘V", optionCommandV = "⌥⌘V", controlSpace = "⌃Espacio"
 
     var id: String { rawValue }
-    var label: String { self == .none ? "Ninguno" : rawValue }
+    var label: String {
+        switch self {
+        case .none: tr("None", "Ninguno")
+        case .controlSpace: tr("⌃Space", rawValue)
+        default: rawValue
+        }
+    }
 
     fileprivate var keys: (code: Int, modifiers: Int)? {
         switch self {
