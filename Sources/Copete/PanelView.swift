@@ -1,0 +1,183 @@
+import AppKit
+import CopeteCore
+import SwiftUI
+
+struct PanelView: View {
+    @ObservedObject var model: AppModel
+    @FocusState private var searching: Bool
+
+    var body: some View {
+        let results = model.results
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Buscar", text: $model.query)
+                    .textFieldStyle(.plain)
+                    .focused($searching)
+            }
+            .font(.title3)
+            .padding(12)
+            Divider()
+            if model.privateMode {
+                Label("Modo privado: no se guarda nada", systemImage: "eye.slash.fill")
+                    .font(.callout.bold())
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(Color.orange.opacity(0.25))
+            }
+            if model.clipboardBlocked {
+                notice("macOS limita el acceso al portapapeles", "exclamationmark.triangle", "Permitir…") {
+                    model.openClipboardPrivacy()
+                }
+            }
+            if results.isEmpty {
+                ContentUnavailableView(model.query.isEmpty ? "Copia algo y aparecerá aquí" : "Sin resultados",
+                                       systemImage: "list.clipboard")
+                    .frame(maxHeight: .infinity)
+            } else {
+                list(results)
+            }
+            Divider()
+            footer
+        }
+        .frame(width: PanelController.size.width, height: PanelController.size.height)
+        .background(model.theme.background)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator))
+        .tint(model.theme.accent)
+        .onAppear { searching = true }
+    }
+
+    private func list(_ results: [Clip]) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 1) {
+                    ForEach(Array(results.enumerated()), id: \.element.id) { index, clip in
+                        ClipRow(model: model, clip: clip, index: index, selected: index == model.selection)
+                    }
+                }
+                .padding(6)
+            }
+            .onChange(of: model.scrollTarget) { _, id in
+                if let id { proxy.scrollTo(id) }
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack {
+            Toggle("Sin formato", isOn: $model.plainText)
+                .toggleStyle(.checkbox)
+                .help("Quita fuentes, colores y estilos. ⌥ al elegir un clip hace lo contrario.")
+            Spacer()
+            Toggle("Modo privado", isOn: $model.privateMode)
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .help("Mientras está activo no se guarda nada de lo que copies (⇧⌘P)")
+            Button { model.confirmClear() } label: { Image(systemName: "trash") }
+                .help("Borrar historial")
+                .accessibilityLabel("Borrar historial")
+            Button { model.openSettings() } label: { Image(systemName: "gearshape") }
+                .help("Ajustes")
+                .accessibilityLabel("Ajustes")
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    private func notice(_ text: String, _ symbol: String, _ action: String, perform: @escaping () -> Void) -> some View {
+        HStack {
+            Label(text, systemImage: symbol)
+            Spacer()
+            Button(action, action: perform)
+        }
+        .font(.callout)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.quaternary)
+    }
+}
+
+private struct ClipRow: View {
+    let model: AppModel
+    let clip: Clip
+    let index: Int
+    let selected: Bool
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            icon.resizable().frame(width: 18, height: 18)
+                .help(clip.sourceName ?? "Origen desconocido")
+            if let file = clip.files.first {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: file)).resizable().frame(width: 18, height: 18)
+            }
+            if let thumbnail {
+                Image(nsImage: thumbnail).resizable().scaledToFit()
+                    .frame(maxWidth: 120, maxHeight: 52, alignment: .leading)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            Text(clip.title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            if hovering {
+                action("eye", "Vista previa (espacio)") { model.previewing.toggle() }
+                action("pencil", "Editar (⌘E)") { model.openEditor(clip) }
+                action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? "Soltar" : "Fijar") { model.togglePin(clip) }
+                action("xmark", "Borrar") { model.delete(clip) }
+            } else {
+                if clip.pinned { Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary) }
+                if index < 10 {
+                    Text("⌘\((index + 1) % 10)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: clip.imageSize == nil ? 32 : 60)
+        .background(selected ? AnyShapeStyle(model.theme.accent.opacity(0.25)) : AnyShapeStyle(.clear),
+                    in: RoundedRectangle(cornerRadius: 6))
+        .contentShape(Rectangle())
+        .onTapGesture { model.use(clip, togglePlainText: NSEvent.modifierFlags.contains(.option)) }
+        .onHover { inside in
+            hovering = inside
+            if inside { model.selection = index }
+        }
+        .help(clip.imageSize == nil ? String(clip.text.prefix(1_000)) : clip.title)
+        .contextMenu {
+            if clip.imageSize != nil || !clip.files.isEmpty {
+                Button("Copiar") { model.use(clip) }
+            } else {
+                Button("Copiar con formato") { model.use(clip, togglePlainText: model.plainText) }
+                Button("Copiar sin formato") { model.use(clip, togglePlainText: !model.plainText) }
+            }
+            Divider()
+            Button("Vista previa") {
+                model.selection = index
+                model.previewing = true
+            }
+            Button("Editar…") { model.openEditor(clip) }
+            Button(clip.pinned ? "Soltar" : "Fijar") { model.togglePin(clip) }
+            Button("Borrar", role: .destructive) { model.delete(clip) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { model.use(clip) }
+    }
+
+    private func action(_ symbol: String, _ label: String, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) { Image(systemName: symbol).frame(width: 20, height: 24).contentShape(Rectangle()) }
+            .buttonStyle(.borderless)
+            .help(label)
+            .accessibilityLabel(label)
+    }
+
+    private var thumbnail: NSImage? { clip.imageSize == nil ? nil : model.thumbnail(of: clip) }
+
+    private var icon: Image {
+        if let id = clip.sourceBundleID,
+           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+            return Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+        }
+        return Image(systemName: "doc.text")
+    }
+}

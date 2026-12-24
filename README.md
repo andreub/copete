@@ -1,0 +1,63 @@
+# Copete
+
+Historial del portapapeles para la barra de menús de macOS. App nativa (Swift), sin
+dependencias ni conexiones de red.
+
+## Uso
+
+1. Copia texto, imágenes o archivos como siempre: Copete lo guarda.
+2. Haz clic en el pájaro de la barra de menús.
+3. Haz clic en un clip: queda en el portapapeles, listo para ⌘V.
+
+- **Botones al pasar el ratón por un clip:** vista previa, editar, fijar y borrar. Los clips fijados van arriba
+  y no caducan.
+- **Vista previa:** también con la barra espaciadora (si no estás buscando) o ⌘Y. Los archivos usan Quick Look.
+- **Editar:** pon nombre a cualquier clip o cambia el texto (⌘E). El nombre también sirve para buscar.
+- **Temas:** Sistema, Claro, Oscuro, Cardenal, Bosque, Noche y Papel, en Ajustes.
+- **Buscar:** escribe con el panel abierto. No importan las mayúsculas ni los acentos. «imagen» muestra solo
+  las imágenes y los textos con esa palabra.
+- **Clic derecho en el icono:** modo privado, borrar historial, ajustes y salir.
+- **Teclado (opcional):** ↑ ↓ y ↩, ⌘1–⌘0 para los diez primeros, ⎋ para cerrar. En Ajustes puedes
+  activar un atajo global que abre el panel junto al cursor.
+- **Formato:** por defecto se conserva. «Sin formato» lo quita; ⌥ al elegir hace lo contrario.
+- **Pegar directamente:** opcional, en Ajustes. Necesita el permiso de Accesibilidad.
+
+## Modo privado y privacidad
+
+- Con el **modo privado** (interruptor del panel, ⇧⌘P con el panel abierto o clic derecho en el icono)
+  no se guarda nada de lo que copies, tampoco al desactivarlo. El icono aparece tachado y el
+  modo se mantiene al reiniciar. Los clips anteriores siguen disponibles.
+- No se guarda lo que otras apps marcan como confidencial o temporal
+  ([nspasteboard.org](https://nspasteboard.org)), ni lo que se copia desde las apps excluidas.
+- El historial está **sin cifrar** en `~/Library/Application Support/Copete/clips.sqlite`, en una carpeta
+  que solo puede leer tu usuario.
+- macOS puede pedir permiso para leer el portapapeles. Elige permitirlo siempre en
+  Ajustes del Sistema › Privacidad y seguridad.
+
+## Límites
+
+- Texto (con su formato RTF/HTML) hasta 1 MB e imágenes hasta 20 MB. Las imágenes se guardan como PNG, así que
+  un GIF pierde la animación.
+- Las imágenes sin fijar ocupan como máximo 500 MB en total; al superarlo se borran las más antiguas.
+- De los archivos se guarda la ruta, no el contenido: si mueves o borras el archivo, ese clip deja de servir.
+- Si una copia trae texto e imagen (por ejemplo, celdas de una hoja de cálculo), se guarda el texto.
+- La app de origen es la que estaba activa al detectar la copia, salvo que la app indique otra.
+- El portapapeles se consulta cada 0,5 s: si copias dos veces más rápido, se guarda la última.
+
+## Desarrollo
+
+Requiere macOS 14 y Xcode 16 o posteriores.
+
+```sh
+swift test                 # pruebas; usan portapapeles privados
+./scripts/build-app.sh     # crea dist/Copete.app
+./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
+dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
+# con --demo: --theme=night, --show=preview|editor|settings|private, --select=N
+```
+
+El script firma con tu certificado «Apple Development» si existe (o el de `COPETE_SIGN_IDENTITY`),
+para que macOS recuerde los permisos entre compilaciones.
+
+- `Sources/CopeteCore`: historial (SQLite), captura y reglas de privacidad.
+- `Sources/Copete`: barra de menús, panel, ajustes, atajo y pegado.

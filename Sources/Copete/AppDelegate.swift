@@ -1,0 +1,145 @@
+import AppKit
+import CopeteCore
+import SwiftUI
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let demo: Bool
+    private var model: AppModel!
+    private var statusItem: NSStatusItem!
+    private var panel: PanelController!
+    private var hotKey: HotKey?
+    private var settingsWindow: NSWindow?
+    private var editorWindow: NSWindow?
+
+    init(demo: Bool) { self.demo = demo }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        do {
+            model = try demo ? AppModel.demo() : AppModel.live()
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Copete no puede abrir su historial"
+            alert.informativeText = String(describing: error)
+            alert.runModal()
+            NSApp.terminate(nil)
+            return
+        }
+        installEditMenu()
+
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = statusItem.button {
+            button.target = self
+            button.action = #selector(statusItemClicked)
+            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
+        }
+        panel = PanelController(model: model)
+        model.openSettings = { [weak self] in self?.showSettings() }
+        model.openEditor = { [weak self] in self?.showEditor($0) }
+        model.settingsChanged = { [weak self] in self?.applySettings() }
+        applySettings()
+        model.start()
+
+        if demo {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
+                // For screenshots: --theme=night, --show=preview|editor|settings|private
+                func option(_ name: String) -> String? {
+                    CommandLine.arguments.first { $0.hasPrefix("--\(name)=") }.map { String($0.dropFirst(name.count + 3)) }
+                }
+                if let theme = option("theme").flatMap(Theme.init) { model.theme = theme }
+                panel.show(below: statusItem.button)
+                model.selection = option("select").flatMap { Int($0) } ?? 0
+                switch option("show") {
+                case "preview": model.previewing = true
+                case "editor": model.selectedClip.map(showEditor)
+                case "settings": showSettings()
+                case "private": model.privateMode = true
+                default: break
+                }
+            }
+        }
+    }
+
+    private func applySettings() {
+        let icon = StatusIcon.image(privateMode: model.privateMode)
+        statusItem.button?.image = icon
+        statusItem.button?.toolTip = icon.accessibilityDescription
+        hotKey = nil // Unregister the old one first.
+        hotKey = HotKey(model.shortcut) { [weak self] in self?.panel.toggleAtCursor() }
+        model.shortcutFailed = model.shortcut != .none && hotKey == nil
+    }
+
+    @objc private func statusItemClicked() {
+        let event = NSApp.currentEvent
+        if event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true {
+            panel.close()
+            showContextMenu()
+        } else {
+            panel.toggle(below: statusItem.button)
+        }
+    }
+
+    private func showContextMenu() {
+        let menu = NSMenu()
+        menu.delegate = self
+        let privateItem = menu.addItem(withTitle: "Modo privado", action: #selector(togglePrivate), keyEquivalent: "")
+        privateItem.state = model.privateMode ? .on : .off
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Borrar historial…", action: #selector(clearHistory), keyEquivalent: "")
+        menu.addItem(withTitle: "Ajustes…", action: #selector(showSettings), keyEquivalent: ",")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Salir de Copete", action: #selector(quit), keyEquivalent: "q")
+        menu.items.forEach { $0.target = self }
+        statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+    }
+
+    func menuDidClose(_ menu: NSMenu) { statusItem.menu = nil }
+
+    @objc private func togglePrivate() { model.privateMode.toggle() }
+    @objc private func clearHistory() { model.confirmClear() }
+    @objc private func quit() { NSApp.terminate(nil) }
+
+    private func showEditor(_ clip: Clip) {
+        panel.close()
+        editorWindow?.close()
+        let window = NSWindow(contentViewController: NSHostingController(rootView: EditorView(
+            model: model, clip: clip, close: { [weak self] in self?.editorWindow?.close() })))
+        window.title = "Editar clip"
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.center()
+        editorWindow = window
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func showSettings() {
+        panel.close()
+        if settingsWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
+            window.title = "Ajustes de Copete"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Menu bar apps show no menu, but text fields need it for ⌘C, ⌘V and ⌘A.
+    private func installEditMenu() {
+        let edit = NSMenu(title: "Edición")
+        edit.addItem(withTitle: "Deshacer", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Cortar", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copiar", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Pegar", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Seleccionar todo", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: "Cerrar", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let main = NSMenu()
+        let item = main.addItem(withTitle: "Edición", action: nil, keyEquivalent: "")
+        item.submenu = edit
+        NSApp.mainMenu = main
+    }
+}

@@ -1,0 +1,240 @@
+import AppKit
+import CopeteCore
+import os
+import ServiceManagement
+
+@MainActor
+final class AppModel: ObservableObject {
+    @Published private(set) var clips: [Clip] = []
+    /// The text field also writes the same value when it gets the focus: that must not move the selection.
+    @Published var query = "" { didSet { if query != oldValue { selection = 0 } } }
+    @Published var selection = 0
+    /// Row to bring into view; only the keyboard sets it, so that the list never moves under the mouse.
+    @Published private(set) var scrollTarget: Int64?
+    @Published var previewing = false { didSet { if previewing != oldValue { previewChanged() } } }
+    @Published var theme: Theme { didSet { save(theme.rawValue, "theme") } }
+    @Published private(set) var clipboardBlocked = false
+    @Published var shortcutFailed = false
+
+    @Published var privateMode: Bool { didSet { save(privateMode, "privateMode") } }
+    @Published var plainText: Bool { didSet { save(plainText, "plainText") } }
+    @Published var directPaste: Bool { didSet { save(directPaste, "directPaste") } }
+    @Published var excluded: [String] { didSet { save(excluded, "excluded") } }
+    @Published var shortcut: Shortcut { didSet { save(shortcut.rawValue, "shortcut") } }
+    @Published var limit: Int {
+        didSet {
+            save(limit, "limit")
+            perform { try store.prune(limit: limit) }
+        }
+    }
+
+    var openSettings: () -> Void = {}
+    var settingsChanged: () -> Void = {}
+    var closePanel: () -> Void = {}
+    var previewChanged: () -> Void = {}
+    var openEditor: (Clip) -> Void = { _ in }
+
+    static let limits = [50, 100, 250, 500, 1000]
+    private static let passwordApps = [
+        "com.apple.Passwords", "com.apple.keychainaccess",
+        "com.1password.1password", "com.bitwarden.desktop", "org.keepassxc.keepassxc",
+    ]
+
+    private let store: ClipStore
+    private let monitor: ClipboardMonitor
+    private let pasteboard: NSPasteboard
+    private let defaults: UserDefaults
+    private let thumbnails = NSCache<NSNumber, NSImage>()
+    private let log = Logger(subsystem: "es.0xf1.copete", category: "app")
+
+    init(store: ClipStore, pasteboard: NSPasteboard, defaults: UserDefaults) {
+        self.store = store
+        self.pasteboard = pasteboard
+        self.defaults = defaults
+        monitor = ClipboardMonitor(pasteboard: pasteboard)
+        defaults.register(defaults: ["limit": 500, "excluded": Self.passwordApps])
+        privateMode = defaults.bool(forKey: "privateMode")
+        plainText = defaults.bool(forKey: "plainText")
+        directPaste = defaults.bool(forKey: "directPaste")
+        excluded = defaults.stringArray(forKey: "excluded") ?? []
+        shortcut = Shortcut(rawValue: defaults.string(forKey: "shortcut") ?? "") ?? .none
+        limit = defaults.integer(forKey: "limit")
+        theme = Theme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .system
+        applyPolicy()
+        reload()
+    }
+
+    static func live() throws -> AppModel {
+        let folder = URL.applicationSupportDirectory.appending(path: "Copete")
+        // Only this user can read the history.
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        return AppModel(store: try ClipStore(path: folder.appending(path: "clips.sqlite").path),
+                        pasteboard: .general, defaults: .standard)
+    }
+
+    /// Sample data in memory and a private pasteboard: real clips are never touched.
+    static func demo() throws -> AppModel {
+        let suite = "es.0xf1.copete.demo"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let store = try ClipStore(path: ":memory:")
+        let samples = [
+            ("Un saludo,\nEl equipo", "com.apple.mail", "Mail"),
+            ("git log --oneline --graph --all", "com.apple.Terminal", "Terminal"),
+            ("La reunión pasa a las 10:30", "com.apple.Notes", "Notas"),
+            ("func greet(name: String) -> String {\n    \"Hola, \\(name)\"\n}", "com.apple.dt.Xcode", "Xcode"),
+            ("Un párrafo largo que no cabe en una sola línea del panel y que por eso se recorta al final", "com.apple.TextEdit", "TextEdit"),
+            ("https://www.swift.org/documentation/", "com.apple.Safari", "Safari"),
+        ]
+        for (text, id, name) in samples {
+            try store.add(CapturedClip(text: text, sourceBundleID: id, sourceName: name), limit: 500)
+        }
+        let picture = NSImage(size: NSSize(width: 640, height: 400), flipped: false) { bounds in
+            NSGradient(starting: .systemTeal, ending: .systemIndigo)?.draw(in: bounds, angle: 60)
+            BirdShape.draw(in: NSRect(x: 180, y: 60, width: 280, height: 280), color: .white)
+            return true
+        }
+        if let image = picture.tiffRepresentation.flatMap(CapturedImage.init) {
+            try store.add(CapturedClip(text: "", image: image, sourceBundleID: "com.apple.Preview",
+                                       sourceName: "Vista Previa"), limit: 500)
+        }
+        try store.add(CapturedClip(text: "", files: ["/System/Library/CoreServices/SystemVersion.plist"],
+                                   sourceBundleID: "com.apple.finder", sourceName: "Finder"), limit: 500)
+        if let last = try store.all().last {
+            try store.update(id: last.id, name: "Firma del correo", text: nil)
+            try store.setPinned(true, id: last.id) }
+        return AppModel(store: store, pasteboard: .withUniqueName(), defaults: defaults)
+    }
+
+    func start() {
+        monitor.onCapture = { [weak self] clip in
+            guard let self else { return }
+            perform { try self.store.add(clip, limit: self.limit) }
+        }
+        monitor.start()
+    }
+
+    var results: [Clip] { ClipSearch.filter(clips, query: query) }
+
+    // MARK: - Actions
+
+    func panelWillOpen() {
+        query = ""
+        selection = 0
+        if #available(macOS 15.4, *) {
+            clipboardBlocked = [.ask, .alwaysDeny].contains(pasteboard.accessBehavior)
+        }
+    }
+
+    var selectedClip: Clip? {
+        let results = results
+        return results.indices.contains(selection) ? results[selection] : nil
+    }
+
+    func moveSelection(by offset: Int) {
+        selection = max(0, min(results.count - 1, selection + offset))
+        scrollTarget = selectedClip?.id
+    }
+
+    func use(at index: Int, togglePlainText: Bool = false) {
+        let results = results
+        guard results.indices.contains(index) else { return }
+        use(results[index], togglePlainText: togglePlainText)
+    }
+
+    func use(_ clip: Clip, togglePlainText: Bool = false) {
+        if !clip.files.isEmpty {
+            monitor.write(files: clip.files)
+        } else if clip.imageSize != nil {
+            guard let png = read({ try store.image(id: clip.id) }) else { return }
+            monitor.write(png: png)
+        } else {
+            let rich = plainText == togglePlainText ? read { try store.richData(id: clip.id) } : nil
+            monitor.write(text: clip.text, rtf: rich?.rtf, html: rich?.html)
+        }
+        closePanel()
+        perform { try store.moveToTop(id: clip.id) }
+        if directPaste { Paster.paste() }
+    }
+
+    func togglePin(_ clip: Clip) { perform { try store.setPinned(!clip.pinned, id: clip.id) } }
+    func update(_ clip: Clip, name: String, text: String?) {
+        perform { try store.update(id: clip.id, name: name, text: text) }
+    }
+
+    func delete(_ clip: Clip) { perform { try store.delete(id: clip.id) } }
+
+    func confirmClear() {
+        closePanel()
+        let alert = NSAlert()
+        alert.messageText = "¿Borrar el historial?"
+        alert.informativeText = "Los clips fijados se conservan. No se puede deshacer."
+        alert.addButton(withTitle: "Borrar").hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancelar")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { perform { try store.clearUnpinned() } }
+    }
+
+    func openClipboardPrivacy() {
+        closePanel()
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard")!)
+    }
+
+    var launchAtLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            objectWillChange.send()
+            do {
+                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                log.error("Launch at login: \(error.localizedDescription, privacy: .public)")
+                NSAlert(error: error).runModal()
+            }
+        }
+    }
+
+    func fullImage(of clip: Clip) -> NSImage? {
+        read { try store.image(id: clip.id) }.flatMap(NSImage.init(data:))
+    }
+
+    func thumbnail(of clip: Clip) -> NSImage? {
+        if let cached = thumbnails.object(forKey: clip.id as NSNumber) { return cached }
+        guard let data = read({ try store.thumbnail(id: clip.id) }), let image = NSImage(data: data) else { return nil }
+        thumbnails.setObject(image, forKey: clip.id as NSNumber)
+        return image
+    }
+
+    // MARK: - Helpers
+
+    private func read<T>(_ query: () throws -> T?) -> T? {
+        do { return try query() } catch {
+            log.error("Store: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
+    private func save(_ value: Any, _ key: String) {
+        defaults.set(value, forKey: key)
+        applyPolicy()
+        settingsChanged()
+    }
+
+    private func applyPolicy() {
+        monitor.update(policy: RecordingPolicy(privateMode: privateMode, excludedBundleIDs: Set(excluded)))
+    }
+
+    private func perform(_ change: () throws -> Void) {
+        do { try change() } catch { log.error("Store: \(String(describing: error), privacy: .public)") }
+        reload()
+    }
+
+    private func reload() {
+        do {
+            clips = try store.all()
+            selection = max(0, min(selection, results.count - 1))
+        } catch {
+            log.error("Store: \(String(describing: error), privacy: .public)")
+        }
+    }
+}
