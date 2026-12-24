@@ -124,7 +124,9 @@ import Testing
         #expect(run("1") == 0)
         #expect(pasteboard.string(forType: .string) == "a")
         run()
-        #expect(text == "▸ 1   a\n  3   c\n  2   b\n")
+        #expect(text == "  3   c\n  2   b\n▸ 1   a\n")
+        run("list", "-n", "1") // The current clip is always there.
+        #expect(text == "  3   c\n▸ 1   a\n")
         pasteboard.clearContents() // Something else is copied, that is not in the history.
         pasteboard.setString("secret", forType: .string)
         run()
@@ -139,7 +141,7 @@ import Testing
         run("pin", "1", "2")
         run("rename", "1", "Uno", "más")
         run("list")
-        #expect(text == "  2 * b\n  1 * Uno más\n  3   c\n")
+        #expect(text == "  3   c\n  2 * b\n  1 * Uno más\n")
         run("rename", "1")
         run("unpin", "2")
         #expect(run("clear") == 2)

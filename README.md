@@ -51,7 +51,8 @@ copete completion install      # autocompletado con el tabulador
 El autocompletado sirve para zsh, bash y fish, y propone también tus clips. `install` detecta tu terminal y añade una
 línea a `.zshrc` o `.bash_profile` (en fish, crea un fichero); `copete completion zsh` solo escribe el script.
 
-`copete --help` lo explica todo. Las órdenes que cambian algo terminan con 0 si va bien, 1 si falla y 2 si están mal
+La lista va por número, del clip más nuevo al más antiguo; el número de un clip no cambia. El panel, en cambio, pone
+primero los fijados y los usados hace poco. `copete --help` lo explica todo. Las órdenes que cambian algo terminan con 0 si va bien, 1 si falla y 2 si están mal
 escritas. En modo privado, `add` no guarda nada.
 
 ## Modo privado y privacidad

@@ -47,7 +47,7 @@ public struct Tool {
              copete ID [--plain]            Pone ese clip en el portapapeles
              copete <orden> [opciones]
 
-          list [texto] [-n N] [--json]   Lista los clips (20 por defecto), filtrados por texto
+          list [texto] [-n N] [--json]   Lista los clips, del más nuevo al más antiguo (20 por defecto)
           get ID [-o FICHERO]            Escribe el contenido de un clip
           copy ID [--plain]              Lo mismo que «copete ID» (--plain: sin formato)
           add [texto] [--name NOMBRE]    Guarda un clip; sin texto, lee la entrada estándar
@@ -62,7 +62,8 @@ public struct Tool {
           completion zsh|bash|fish       Solo escribe el script de autocompletado
           -h, --help                     Muestra esta ayuda
 
-        ID es el número que muestra «list», o «last» para el clip más reciente.
+        ID es el número que muestra «list», o «last» para el último copiado o usado.
+        En la lista, * es un clip fijado y ▸ el que hay en el portapapeles.
         Usa -- antes de un texto que empiece por guion.
 
         """
@@ -110,7 +111,7 @@ public struct Tool {
             try openPanel()
         case "completion": try completion(&rest)
         case "__ids": // For the completion scripts.
-            for clip in try store().all().prefix(100) { write("\(clip.id)\t\(Self.printable(String(clip.title.prefix(60))))\n") }
+            for clip in Self.byNumber(try store().all()).prefix(100) { write("\(clip.id)\t\(Self.printable(String(clip.title.prefix(60))))\n") }
         case "help": write(Self.help)
         case _ where Int64(command) != nil || command == "last":
             var all = Arguments(arguments)
@@ -129,8 +130,11 @@ public struct Tool {
             limit = number
         }
         let query = try arguments.finish().joined(separator: " ")
-        let clips = Array(ClipSearch.filter(try store().all(), query: query).prefix(limit))
         let current = Shared.currentClip(on: pasteboard, defaults: defaults)
+        // By number, unlike the panel, which puts pinned and recently used clips first.
+        let found = Self.byNumber(ClipSearch.filter(try store().all(), query: query))
+        // The clip on the pasteboard is always shown, even if it is older than the rest.
+        let clips = found.prefix(limit) + found.dropFirst(limit).filter { $0.id == current }
         if json {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -289,6 +293,8 @@ public struct Tool {
             return clip
         }
     }
+
+    private static func byNumber(_ clips: [Clip]) -> [Clip] { clips.sorted { $0.id > $1.id } }
 
     private func write(_ text: String) { output(Data(text.utf8)) }
 
