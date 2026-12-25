@@ -229,6 +229,10 @@ final class PanelController: NSObject, NSWindowDelegate {
             model.privateMode.toggle()
             return true
         }
+        if modifiers == [.command, .shift], event.charactersIgnoringModifiers?.lowercased() == "l", model.encrypted {
+            model.lock()
+            return true
+        }
         // Control-Return is the macOS shortcut for context menus.
         if modifiers == .control, Int(event.keyCode) == kVK_Return {
             showContextMenu()

@@ -14,6 +14,7 @@ public struct Tool {
     /// Tells the app that the history or the settings have changed.
     public var notifyApp: () -> Void
     public var openPanel: () throws -> Void
+    public var lock: () throws -> Void
     public var home: URL
     public var environment: [String: String]
 
@@ -21,6 +22,7 @@ public struct Tool {
                 input: @escaping () -> Data?, output: @escaping (Data) -> Void,
                 errorOutput: @escaping (String) -> Void, outputIsTerminal: Bool,
                 notifyApp: @escaping () -> Void, openPanel: @escaping () throws -> Void,
+                lock: @escaping () throws -> Void,
                 home: URL, environment: [String: String]) {
         openStore = store
         self.pasteboard = pasteboard
@@ -31,6 +33,7 @@ public struct Tool {
         self.outputIsTerminal = outputIsTerminal
         self.notifyApp = notifyApp
         self.openPanel = openPanel
+        self.lock = lock
         self.home = home
         self.environment = environment
     }
@@ -61,6 +64,7 @@ public struct Tool {
           delete ID...                   Delete clips
           clear --yes                    Delete the whole history except pinned clips
           private [on|off|status]        Switch private mode; status only shows it
+          lock                           Lock an encrypted history until you unlock it again
           open                           Open the panel
           completion install             Set up completion with the Tab key in your shell
           completion zsh|bash|fish       Only write the completion script
@@ -90,6 +94,7 @@ public struct Tool {
           delete ID...                   Borra clips
           clear --yes                    Borra todo el historial menos los clips fijados
           private [on|off|status]        Cambia el modo privado; status solo dice cómo está
+          lock                           Bloquea un historial cifrado hasta que lo desbloquees
           open                           Abre el panel de Copete
           completion install             Activa el autocompletado con el tabulador en tu terminal
           completion zsh|bash|fish       Solo escribe el script de autocompletado
@@ -150,6 +155,10 @@ public struct Tool {
         case "open":
             try rest.finish(maximum: 0)
             try openPanel()
+        case "lock":
+            try rest.finish(maximum: 0)
+            try lock()
+            if outputIsTerminal { write(tr("History locked\n", "Historial bloqueado\n")) }
         case "completion": try completion(&rest)
         case "__ids": // For the completion scripts. The Tab key must not bring up Touch ID.
             for (index, clip) in try openStore(false).all(pinnedFirst: false).prefix(100).enumerated() { write("\(index + 1)\t\(Self.printable(String(clip.title.prefix(60))))\n") }

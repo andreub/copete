@@ -29,7 +29,7 @@ Los cambios más importantes, el más reciente primero.
 ### Diciembre de 2026
 
 - **Historial cifrado:** un interruptor nuevo en los ajustes cifra todo lo que guarda Copete. Se desbloquea con Touch ID
-  o tu contraseña una vez, la primera que abres el panel. [Cómo funciona](#cifrado).
+  o tu contraseña una vez, la primera que abres el panel, y ⇧⌘L lo vuelve a bloquear. [Cómo funciona](#cifrado).
 - **Copiar desde una tubería:** `echo prueba | copete` funciona como `pbcopy`, también con imágenes.
 - **Inglés y español:** la app y la línea de órdenes siguen el idioma del Mac.
 - **Línea de órdenes:** `copete` lista, busca, copia y edita tus clips, con autocompletado en zsh, bash y fish.
@@ -69,7 +69,7 @@ open dist/Copete.app
   las imágenes y los textos con esa palabra.
 - **Clic derecho en el icono:** modo privado, borrar historial, ajustes y salir.
 - **Teclado (opcional):** ↑ ↓ y ↩, ⌘1–⌘0 para los diez primeros, ⎋ para cerrar, ⇧⌘F para quitar el formato, ⇧⌘P para el
-  modo privado, ⇧⌘⌫ para borrar el historial (pide confirmación) y ⌘, para los ajustes (⎋ los cierra). En Ajustes puedes
+  modo privado, ⇧⌘L para bloquear un historial cifrado, ⇧⌘⌫ para borrar el historial (pide confirmación) y ⌘, para los ajustes (⎋ los cierra). En Ajustes puedes
   activar un atajo global que abre el panel junto al cursor.
 - **Formato:** por defecto se conserva. «Sin formato» lo quita; ⌥ al elegir hace lo contrario.
 - **Pegar directamente:** opcional, en Ajustes. Necesita el permiso de Accesibilidad.
@@ -88,6 +88,7 @@ copete get last                # escribe el clip más reciente; -o foto.png para
 git diff | copete add --name "Mi diff"
 copete pin 2                   # también unpin, rename y delete
 copete private                 # activa o desactiva el modo privado; también on, off y status
+copete lock                    # bloquea un historial cifrado
 copete open                    # abre el panel
 copete completion install      # autocompletado con el tabulador
 ```
@@ -122,7 +123,12 @@ Activa «Cifrar el historial» en los ajustes. Cifra lo que ya está guardado y 
 desactivarlo, se vuelve a guardar sin cifrar. Necesita un Mac con chip de Apple o T2.
 
 - **Desbloqueo:** con Touch ID, Apple Watch o la contraseña del Mac, la primera vez que abres el panel. Sigue
-  desbloqueado hasta que sales de Copete. Lo que copies antes también se guarda, ya cifrado.
+  desbloqueado hasta que lo bloqueas o sales de Copete. Lo que copies mientras está bloqueado también se guarda, ya
+  cifrado.
+- **Bloqueo:** ⇧⌘L o el candado del panel, «Bloquear historial» con clic derecho en el icono, o `copete lock`. Oculta el
+  historial, también en la terminal, hasta que lo vuelvas a desbloquear. Cierra el editor de clips sin guardar, y los
+  cambios que hagas después en una imagen abierta en Vista Previa ya no llegan a su clip. Lo último que copiaste sigue
+  en el portapapeles.
 - **Línea de órdenes:** usa la app abierta, así que no vuelve a preguntar. Con la app cerrada, o con firma ad hoc,
   pregunta en cada orden que necesite el historial. El tabulador nunca pregunta: solo propone clips si la app está
   desbloqueada.

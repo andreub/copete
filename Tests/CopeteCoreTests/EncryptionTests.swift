@@ -136,6 +136,22 @@ import Testing
         #expect(try cleared.all().isEmpty)
     }
 
+    @Test func lockingHidesTheHistoryAndKeepsRecording() throws {
+        defer { remove() }
+        let store = try ClipStore(path: path)
+        store.lock()
+        #expect(!store.isLocked) // Without encryption there is nothing to lock.
+        try store.add(CapturedClip(text: "before"), limit: 100)
+        try store.encrypt(with: key, vault: vault(key))
+        store.lock()
+        #expect(store.isLocked && store.key == nil)
+        #expect(throws: UnlockError.self) { try store.all() }
+        try store.add(CapturedClip(text: "needle"), limit: 100)
+        #expect(try !fileContains("needle"))
+        try store.unlock(with: key, limit: 100)
+        #expect(try store.all().map(\.text) == ["needle", "before"])
+    }
+
     /// For example the tool, or an older Copete, that opened the file before it was encrypted.
     @Test func aStaleConnectionCannotStoreClearText() throws {
         defer { remove() }
@@ -174,6 +190,8 @@ import Testing
     }
 }
 
+@MainActor private final class Counter { var count = 0; nonisolated init() {} }
+
 @Suite struct KeyChannelTests {
     // Not in the temporary folder: its path can be too long for a socket.
     let path = "/tmp/copete-\(UUID().uuidString.prefix(8)).sock"
@@ -190,6 +208,15 @@ import Testing
         #expect(await ask(false) == .locked)
         server.stop()
         #expect(await ask(true) == .unavailable)
+
+        // Locking has finished when the answer arrives. It does not need to be the copete command.
+        let locks = Counter()
+        let locking = try #require(KeyServer(path: path, trusts: { _ in false }, lock: { locks.count += 1 }) { _ in key })
+        let locked = await Task.detached { [path] in KeyChannel.lock(at: path) }.value
+        #expect(locked)
+        #expect(await locks.count == 1)
+        locking.stop()
+        #expect(KeyChannel.lock(at: path)) // Closed: nothing to forget.
 
         // The test program is not the copete command.
         let strict = try #require(KeyServer(path: path) { _ in key })

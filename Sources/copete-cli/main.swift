@@ -40,6 +40,15 @@ func openStore(mayAsk: Bool) throws -> ClipStore {
     return store
 }
 
+func lock() throws {
+    guard try Shared.openStore().isEncrypted else {
+        throw StoreError(description: tr("the history is not encrypted: turn it on in the settings first", "el historial no está cifrado: actívalo antes en los ajustes"))
+    }
+    guard KeyChannel.lock(at: Shared.keySocket) else {
+        throw StoreError(description: tr("Copete does not answer: the history may still be unlocked", "Copete no responde: puede que el historial siga desbloqueado"))
+    }
+}
+
 let tool = Tool(
     store: openStore,
     pasteboard: .general,
@@ -50,6 +59,7 @@ let tool = Tool(
     outputIsTerminal: isatty(STDOUT_FILENO) == 1,
     notifyApp: { notify(Shared.changed) },
     openPanel: openPanel,
+    lock: lock,
     home: .homeDirectory,
     environment: ProcessInfo.processInfo.environment)
 exit(tool.run(Array(CommandLine.arguments.dropFirst())))

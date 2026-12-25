@@ -40,6 +40,7 @@ final class AppModel: ObservableObject {
     var closePanel: () -> Void = {}
     var previewChanged: () -> Void = {}
     var openEditor: (Clip) -> Void = { _ in }
+    var closeEditor: () -> Void = {}
 
     static let limits = [50, 100, 250, 500, 1000]
     private static let passwordApps = [
@@ -138,7 +139,7 @@ final class AppModel: ObservableObject {
 
     /// The command line tool gets the key from here, so that one Touch ID is enough for both.
     func startKeyServer() {
-        keyServer = KeyServer(path: Shared.keySocket) { [weak self] mayAsk in
+        keyServer = KeyServer(path: Shared.keySocket, lock: { [weak self] in self?.lock() }) { [weak self] mayAsk in
             guard let self, store.isEncrypted else { return nil }
             if store.isLocked { guard mayAsk, await unlock() else { return nil } }
             return store.key
@@ -149,6 +150,18 @@ final class AppModel: ObservableObject {
     // MARK: - Encryption
 
     var isLocked: Bool { store.isLocked }
+
+    /// Hides the history until the next unlock, and forgets the key and everything already decrypted.
+    func lock() {
+        guard store.isEncrypted, !store.isLocked, !changingEncryption else { return }
+        closePanel()
+        closeEditor()
+        imageEditor.stop() // First, because it takes in the last changes. It also deletes the temporary images.
+        store.lock()
+        thumbnails.removeAllObjects()
+        query = ""
+        reload()
+    }
 
     /// Asks for Touch ID if the history is locked. Whoever calls while it is being asked waits for the same answer.
     func unlock() async -> Bool {

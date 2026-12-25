@@ -14,6 +14,7 @@ import Testing
     var errors = ""
     var notifications = 0
     var panels = 0
+    var locks = 0
     var mayAsk: [Bool] = []
     var input: Data?
     var terminal = false
@@ -36,7 +37,7 @@ import Testing
         errors = ""
         return Tool(store: { self.mayAsk.append($0); return self.store }, pasteboard: pasteboard, defaults: defaults, input: { self.input },
                     output: { self.out += $0 }, errorOutput: { self.errors += $0 }, outputIsTerminal: terminal,
-                    notifyApp: { self.notifications += 1 }, openPanel: { self.panels += 1 },
+                    notifyApp: { self.notifications += 1 }, openPanel: { self.panels += 1 }, lock: { self.locks += 1 },
                     home: home, environment: environment).run(arguments)
     }
     var text: String { String(decoding: out, as: UTF8.self) }
@@ -240,6 +241,9 @@ import Testing
         #expect(text == "--name")
         #expect(run("open") == 0)
         #expect(panels == 1)
+        #expect(run("lock") == 0)
+        #expect(run("lock", "x") == 2)
+        #expect(locks == 1)
     }
 
     @Test func completionKnowsEveryCommand() {

@@ -14,6 +14,16 @@ struct PanelView: View {
                 TextField(tr("Search", "Buscar"), text: $model.query)
                     .textFieldStyle(.plain)
                     .focused($searching)
+                if model.encrypted {
+                    Button { model.lock() } label: { HStack(spacing: 4) {
+                        Image(systemName: "lock").foregroundStyle(model.theme.accent)
+                        hint("⇧⌘L")
+                    } }
+                        .buttonStyle(.borderless)
+                        .font(.body)
+                        .help(tr("Lock the history until you unlock it again (⇧⌘L)", "Bloquear el historial hasta que lo vuelvas a desbloquear (⇧⌘L)"))
+                        .accessibilityLabel(tr("Lock the history", "Bloquear el historial"))
+                }
             }
             .font(.title3)
             .padding(12)

@@ -29,7 +29,7 @@ The most important changes, newest first.
 ### December 2026
 
 - **Encrypted history:** a new switch in the settings encrypts everything Copete stores. Touch ID or your password
-  unlocks it once, the first time you open the panel. [How it works](#encryption).
+  unlocks it once, the first time you open the panel, and ⇧⌘L locks it again. [How it works](#encryption).
 - **Copy from a pipe:** `echo test | copete` works like `pbcopy`, also with images.
 - **English and Spanish:** the app and the command line tool follow the language of your Mac.
 - **Command line tool:** `copete` lists, searches, copies and edits your clips, with completion in zsh, bash and fish.
@@ -67,7 +67,7 @@ open dist/Copete.app
   with that word.
 - **Right-click the icon:** private mode, clear history, settings and quit.
 - **Keyboard (optional):** ↑ ↓ and ↩, ⌘1–⌘0 for the first ten, ⎋ to close, ⇧⌘F for plain text, ⇧⌘P for private mode,
-  ⇧⌘⌫ to clear the history (it asks first) and ⌘, for the settings (⎋ closes them). In the settings you can turn on a
+  ⇧⌘L to lock an encrypted history, ⇧⌘⌫ to clear the history (it asks first) and ⌘, for the settings (⎋ closes them). In the settings you can turn on a
   global shortcut that opens the panel next to the pointer.
 - **Formatting:** kept by default. *Plain text* removes it; ⌥ when choosing a clip does the opposite.
 - **Paste directly:** optional, in the settings. It needs the Accessibility permission.
@@ -86,6 +86,7 @@ copete get last                # writes the most recent clip; -o photo.png for a
 git diff | copete add --name "My diff"
 copete pin 2                   # also unpin, rename and delete
 copete private                 # turns private mode on or off; also on, off and status
+copete lock                    # locks an encrypted history
 copete open                    # opens the panel
 copete completion install      # completion with the Tab key
 ```
@@ -120,7 +121,11 @@ Turn on *Encrypt the history* in the settings. It encrypts what is already store
 turning it off stores it in the clear again. It needs a Mac with Apple silicon or the T2 chip.
 
 - **Unlocking:** with Touch ID, Apple Watch or the password of your Mac, the first time you open the panel. It stays
-  unlocked until you quit Copete. What you copy before that is saved too, already encrypted.
+  unlocked until you lock it or quit Copete. What you copy while it is locked is saved too, already encrypted.
+- **Locking:** ⇧⌘L or the padlock in the panel, *Lock History* when you right-click the icon, or `copete lock`. It hides
+  the history, also from the command line, until you unlock it again. It closes the clip editor without saving, and
+  changes made later to an image open in Preview no longer reach its clip. The last thing you copied stays on the
+  clipboard.
 - **Command line:** it uses the open app, so it does not ask again. With the app closed, or signed ad hoc, each command
   that needs the history asks. The Tab key never asks: it only offers clips if the app is unlocked.
 - **What is encrypted:** texts, formatting, images, thumbnails, names, file paths and source apps (AES-256-GCM). Dates,

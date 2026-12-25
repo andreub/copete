@@ -45,6 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel = PanelController(model: model)
         model.openSettings = { [weak self] in self?.showSettings() }
         model.openEditor = { [weak self] in self?.showEditor($0) }
+        model.closeEditor = { [weak self] in
+            self?.editorWindow?.close()
+            self?.editorWindow = nil // It holds the text of the clip.
+        }
         model.settingsChanged = { [weak self] in self?.applySettings() }
         applySettings()
         model.start()
@@ -135,6 +139,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let privateItem = menu.addItem(withTitle: tr("Private Mode", "Modo privado"), action: #selector(togglePrivate), keyEquivalent: "p")
         privateItem.keyEquivalentModifierMask = [.command, .shift]
         privateItem.state = model.privateMode ? .on : .off
+        if model.encrypted {
+            let lockItem = menu.addItem(
+                withTitle: model.isLocked ? tr("History Locked", "Historial bloqueado") : tr("Lock History", "Bloquear historial"),
+                action: model.isLocked ? nil : #selector(lockHistory), keyEquivalent: "l")
+            lockItem.keyEquivalentModifierMask = [.command, .shift]
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: tr("Clear History…", "Borrar historial…"), action: #selector(clearHistory), keyEquivalent: "\u{8}")
             .keyEquivalentModifierMask = [.command, .shift]
@@ -155,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func togglePrivate() { model.privateMode.toggle() }
+    @objc private func lockHistory() { model.lock() }
     @objc private func clearHistory() { model.confirmClear() }
     @objc private func quit() { NSApp.terminate(nil) }
 

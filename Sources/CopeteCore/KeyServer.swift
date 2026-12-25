@@ -3,8 +3,9 @@ import Foundation
 import Security
 
 /// The open app gives the history key to the command line tool, so that Touch ID is needed only once.
-/// One byte in (may the user be asked?), one byte out (`Status`), followed by the key if there is one.
+/// One byte in (`Question`), one byte out (`Status`), followed by the key if there is one.
 public enum KeyChannel {
+    enum Question: UInt8 { case keyWithoutAsking, key, lock }
     enum Status: UInt8 { case key, locked, untrusted }
 
     public enum Reply: Equatable, Sendable {
@@ -20,12 +21,21 @@ public enum KeyChannel {
         defer { close(handle) }
         // Without a question the answer is immediate. With one, it takes as long as the user does.
         if !mayAsk { setTimeout(handle, seconds: 1) }
-        guard write(handle, [mayAsk ? 1 : 0], 1) == 1, let status = read(1, from: handle)?.first else { return .unavailable }
+        guard write(handle, [(mayAsk ? Question.key : .keyWithoutAsking).rawValue], 1) == 1, let status = read(1, from: handle)?.first else { return .unavailable }
         switch Status(rawValue: status) {
         case .key: return read(32, from: handle).flatMap(HistoryKey.init(data:)).map(Reply.key) ?? .unavailable
         case .locked: return .locked
         case .untrusted, nil: return .unavailable
         }
+    }
+
+    /// Makes the app forget the key, and returns once it has. If the app is closed there is nothing to forget.
+    /// false if the app is open but does not answer.
+    public static func lock(at path: String) -> Bool {
+        guard let handle = connect(to: path) else { return true }
+        defer { close(handle) }
+        setTimeout(handle, seconds: 5)
+        return write(handle, [Question.lock.rawValue], 1) == 1 && read(1, from: handle)?.first == Status.locked.rawValue
     }
 
     // MARK: - Sockets
@@ -91,10 +101,12 @@ public final class KeyServer: @unchecked Sendable {
     private let path: String
     private let trusts: @Sendable (Int32) -> Bool
     private let provider: Provider
+    private let lock: @MainActor () -> Void
     private let source: DispatchSourceRead
 
     /// nil if the socket cannot be created. The tool then asks the user by itself.
-    public init?(path: String, trusts: @escaping @Sendable (Int32) -> Bool = Peer.isTool, provider: @escaping Provider) {
+    public init?(path: String, trusts: @escaping @Sendable (Int32) -> Bool = Peer.isTool,
+                 lock: @escaping @MainActor () -> Void = {}, provider: @escaping Provider) {
         guard let handle = KeyChannel.newSocket() else { return nil }
         unlink(path) // Left by a previous run.
         guard KeyChannel.withAddress(path, { bind(handle, $0, $1) }), chmod(path, 0o600) == 0, listen(handle, 8) == 0 else {
@@ -104,6 +116,7 @@ public final class KeyServer: @unchecked Sendable {
         self.path = path
         self.trusts = trusts
         self.provider = provider
+        self.lock = lock
         source = DispatchSource.makeReadSource(fileDescriptor: handle, queue: DispatchQueue(label: "es.0xf1.copete.key"))
         source.setCancelHandler { close(handle) }
         source.setEventHandler { [weak self] in
@@ -121,10 +134,17 @@ public final class KeyServer: @unchecked Sendable {
     private func answer(_ client: Int32) {
         KeyChannel.prepare(client)
         KeyChannel.setTimeout(client, seconds: 1)
-        guard let question = KeyChannel.read(1, from: client)?.first else { close(client); return }
+        guard let question = KeyChannel.read(1, from: client)?.first.flatMap(KeyChannel.Question.init) else { close(client); return }
+        if question == .lock { // Harmless, so anybody can ask for it.
+            Task { @MainActor [lock] in
+                lock()
+                Self.reply(.locked, to: client)
+            }
+            return
+        }
         guard trusts(client) else { return Self.reply(.untrusted, to: client) }
         Task { @MainActor [provider] in
-            let key = await provider(question == 1)
+            let key = await provider(question == .key)
             Self.reply(key == nil ? .locked : .key, key?.data ?? Data(), to: client)
         }
     }

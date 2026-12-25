@@ -166,6 +166,9 @@ public final class ClipStore {
         try prune(limit: limit)
     }
 
+    /// Forgets the key. New clips wait in the inbox until the next unlock.
+    public func lock() { key = nil }
+
     /// For a history that can no longer be decrypted: deletes everything, pinned clips too.
     public func reset() throws {
         try transaction {
