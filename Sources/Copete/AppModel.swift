@@ -18,6 +18,9 @@ final class AppModel: ObservableObject {
     @Published var theme: Theme { didSet { save(theme.rawValue, "theme") } }
     @Published private(set) var clipboardBlocked = false
     @Published var shortcutFailed = false
+    @Published private(set) var encrypted = false
+    /// While macOS asks for Touch ID or the history is being encrypted.
+    @Published private(set) var changingEncryption = false
 
     @Published var privateMode: Bool { didSet { save(privateMode, "privateMode") } }
     @Published var plainText: Bool { didSet { save(plainText, "plainText") } }
@@ -50,6 +53,8 @@ final class AppModel: ObservableObject {
     private let pasteboard: NSPasteboard
     private let defaults: UserDefaults
     private let thumbnails = NSCache<NSNumber, NSImage>()
+    private var unlocking: Task<Bool, Never>?
+    private var keyServer: KeyServer?
     private let log = Logger(subsystem: "es.0xf1.copete", category: "app")
 
     init(store: ClipStore, pasteboard: NSPasteboard, defaults: UserDefaults, editFolder: URL) {
@@ -119,7 +124,8 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             perform {
                 try self.store.add(clip, limit: self.limit)
-                Shared.setCurrentClip(try self.store.newestID(), on: self.pasteboard, defaults: self.defaults)
+                // While locked, the clip has no number yet.
+                Shared.setCurrentClip(self.store.isLocked ? nil : try self.store.newestID(), on: self.pasteboard, defaults: self.defaults)
             }
         }
         monitor.start()
@@ -127,6 +133,96 @@ final class AppModel: ObservableObject {
             guard let self else { return }
             thumbnails.removeObject(forKey: id as NSNumber)
             perform { try self.store.replaceImage(id: id, with: image) }
+        }
+    }
+
+    /// The command line tool gets the key from here, so that one Touch ID is enough for both.
+    func startKeyServer() {
+        keyServer = KeyServer(path: Shared.keySocket) { [weak self] mayAsk in
+            guard let self, store.isEncrypted else { return nil }
+            if store.isLocked { guard mayAsk, await unlock() else { return nil } }
+            return store.key
+        }
+        if keyServer == nil { log.error("The key socket could not be created") }
+    }
+
+    // MARK: - Encryption
+
+    var isLocked: Bool { store.isLocked }
+
+    /// Asks for Touch ID if the history is locked. Whoever calls while it is being asked waits for the same answer.
+    func unlock() async -> Bool {
+        guard store.isLocked, let vault = store.vault else { return true }
+        if let unlocking { return await unlocking.value }
+        let task = Task { () -> Bool in
+            do {
+                // It waits for the user: not on the main thread.
+                let key = try await Task.detached { try vault.unlock(reason: Shared.unlockReason) }.value
+                try store.unlock(with: key, limit: limit)
+                reload()
+                return true
+            } catch UnlockError.cancelled {
+                return false
+            } catch {
+                log.error("Unlock: \(String(describing: error), privacy: .public)")
+                showUnlockFailure(error)
+                return false
+            }
+        }
+        unlocking = task
+        defer { unlocking = nil }
+        return await task.value
+    }
+
+    private func showUnlockFailure(_ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = tr("Copete cannot unlock its history", "Copete no puede desbloquear su historial")
+        alert.informativeText = String(describing: error)
+        alert.addButton(withTitle: tr("OK", "Aceptar"))
+        var startOver: NSButton?
+        if case UnlockError.unusable = error {
+            alert.informativeText += tr(".\n\nIt may have been encrypted on another Mac. You can delete it, pinned clips too, and start a new one.",
+                                        ".\n\nPuede que se cifrara en otro Mac. Puedes borrarlo, también los clips fijados, y empezar uno nuevo.")
+            startOver = alert.addButton(withTitle: tr("Delete the History", "Borrar el historial"))
+            startOver?.hasDestructiveAction = true
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertSecondButtonReturn, startOver != nil {
+            perform { try store.reset() }
+        }
+    }
+
+    /// Turning it on also asks for Touch ID: this proves that the history can be opened later.
+    func setEncrypted(_ on: Bool) {
+        guard on != store.isEncrypted, !changingEncryption else { return }
+        changingEncryption = true
+        Task {
+            defer { changingEncryption = false }
+            do {
+                if on {
+                    let (key, vault) = try await Task.detached {
+                        let key = HistoryKey()
+                        let vault = try Vault(protecting: key)
+                        guard try vault.unlock(reason: tr("encrypt the clipboard history", "cifrar el historial del portapapeles")) == key
+                        else { throw UnlockError.unusable("wrong key") }
+                        return (key, vault)
+                    }.value
+                    try store.encrypt(with: key, vault: vault)
+                } else {
+                    guard await unlock() else { return }
+                    try store.decrypt()
+                }
+            } catch UnlockError.cancelled {
+                // The switch goes back by itself.
+            } catch {
+                log.error("Encryption: \(String(describing: error), privacy: .public)")
+                let alert = NSAlert()
+                alert.messageText = on ? tr("The history could not be encrypted", "No se ha podido cifrar el historial")
+                    : tr("The history could not be decrypted", "No se ha podido descifrar el historial")
+                alert.informativeText = String(describing: error)
+                alert.runModal()
+            }
+            reload()
         }
     }
 
@@ -138,7 +234,10 @@ final class AppModel: ObservableObject {
     }
 
     /// Takes in the last changes and deletes the temporary files.
-    func stop() { imageEditor.stop() }
+    func stop() {
+        imageEditor.stop()
+        keyServer?.stop()
+    }
 
     private static let previewApp = "com.apple.Preview"
 
@@ -284,7 +383,8 @@ final class AppModel: ObservableObject {
 
     private func reload() {
         do {
-            clips = try store.all()
+            encrypted = store.isEncrypted
+            clips = store.isLocked ? [] : try store.all()
             imageEditor.keepOnly(Set(clips.map(\.id)))
             selection = max(0, min(selection, results.count - 1))
         } catch {

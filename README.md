@@ -22,6 +22,19 @@ The Blade Runner theme, which follows the light or dark mode of the system:
 |---|---|
 | ![Panel with the private mode notice](docs/private-mode.png) | ![Settings window](docs/settings.png) |
 
+## Changelog
+
+The most important changes, newest first.
+
+### December 2026
+
+- **Encrypted history:** a new switch in the settings encrypts everything Copete stores. Touch ID or your password
+  unlocks it once, the first time you open the panel. [How it works](#encryption).
+- **Copy from a pipe:** `echo test | copete` works like `pbcopy`, also with images.
+- **English and Spanish:** the app and the command line tool follow the language of your Mac.
+- **Command line tool:** `copete` lists, searches, copies and edits your clips, with completion in zsh, bash and fish.
+- **Blade Runner theme,** light or dark like the system.
+
 ## Installation
 
 There is no compiled version: you build it on your Mac, with macOS 14 and Xcode 16 or later.
@@ -95,11 +108,28 @@ wrong. In private mode, `add` saves nothing.
   are still available.
 - Copete does not save what other apps mark as confidential or temporary ([nspasteboard.org](https://nspasteboard.org)),
   or what you copy from the excluded apps.
-- The history is **not encrypted**. It is in `~/Library/Application Support/Copete/clips.sqlite`, in a folder that only
-  your user can read.
+- The history is in `~/Library/Application Support/Copete/clips.sqlite`, in a folder that only your user can read. It is
+  **not encrypted unless you turn that on** (see below).
 - While you edit an image there is a temporary copy in the `Edits` folder, next to the history. It is deleted when you
   quit Preview or Copete.
 - macOS may ask for permission to read the clipboard. Choose to always allow it in System Settings › Privacy & Security.
+
+## Encryption
+
+Turn on *Encrypt the history* in the settings. It encrypts what is already stored and everything you copy from then on;
+turning it off stores it in the clear again. It needs a Mac with Apple silicon or the T2 chip.
+
+- **Unlocking:** with Touch ID, Apple Watch or the password of your Mac, the first time you open the panel. It stays
+  unlocked until you quit Copete. What you copy before that is saved too, already encrypted.
+- **Command line:** it uses the open app, so it does not ask again. With the app closed, or signed ad hoc, each command
+  that needs the history asks. The Tab key never asks: it only offers clips if the app is unlocked.
+- **What is encrypted:** texts, formatting, images, thumbnails, names, file paths and source apps (AES-256-GCM). Dates,
+  image sizes, the order and which clips are pinned are not.
+- **The key** is protected by the Secure Enclave and never leaves your Mac. If the Mac breaks, or you move to another
+  one, **the history cannot be recovered**, pinned clips included. Turn encryption off before moving.
+- **What it does not protect:** the clipboard itself, which other apps can read; the history while it is unlocked, which
+  any program of your user can read with the `copete` command; images open in Preview; and earlier backups of the
+  history, for example in Time Machine.
 
 ## Limits
 
@@ -128,7 +158,7 @@ dist/Copete.app/Contents/MacOS/Copete --demo   # sample data, without touching y
 The script signs with your "Apple Development" certificate if there is one (or the one in `COPETE_SIGN_IDENTITY`), so
 that macOS remembers the permissions between builds.
 
-- `Sources/CopeteCore`: history (SQLite), capture and privacy rules.
+- `Sources/CopeteCore`: history (SQLite), capture, privacy rules and encryption.
 - `Sources/CopeteCLI` and `Sources/copete-cli`: the `copete` command.
 - `Sources/Copete`: menu bar, panel, settings, shortcut and pasting.
 

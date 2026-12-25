@@ -3,7 +3,8 @@ import CopeteCore
 
 /// The `copete` command. Everything it touches is injected, so that tests never use the real history.
 public struct Tool {
-    public var store: () throws -> ClipStore
+    /// Opens the history, unlocked. If it cannot ask the user for that (`mayAsk`), it fails.
+    public var openStore: (_ mayAsk: Bool) throws -> ClipStore
     public var pasteboard: NSPasteboard
     public var defaults: UserDefaults
     public var input: () -> Data?
@@ -16,12 +17,12 @@ public struct Tool {
     public var home: URL
     public var environment: [String: String]
 
-    public init(store: @escaping () throws -> ClipStore, pasteboard: NSPasteboard, defaults: UserDefaults,
+    public init(store: @escaping (_ mayAsk: Bool) throws -> ClipStore, pasteboard: NSPasteboard, defaults: UserDefaults,
                 input: @escaping () -> Data?, output: @escaping (Data) -> Void,
                 errorOutput: @escaping (String) -> Void, outputIsTerminal: Bool,
                 notifyApp: @escaping () -> Void, openPanel: @escaping () throws -> Void,
                 home: URL, environment: [String: String]) {
-        self.store = store
+        openStore = store
         self.pasteboard = pasteboard
         self.defaults = defaults
         self.input = input
@@ -69,6 +70,7 @@ public struct Tool {
         numbers change when you copy. For scripts, id:N (from "add" or "list --json") does not.
         In the list, * is a pinned clip and ▸ the one on the clipboard.
         Use -- before a text that starts with a hyphen.
+        If the history is encrypted, it may ask for Touch ID or your password.
 
         """
 
@@ -97,6 +99,7 @@ public struct Tool {
         números cambian al copiar. Para scripts, id:N (de «add» o «list --json») no cambia.
         En la lista, * es un clip fijado y ▸ el que hay en el portapapeles.
         Usa -- antes de un texto que empiece por guion.
+        Si el historial está cifrado, puede pedir Touch ID o tu contraseña.
 
         """
 
@@ -148,8 +151,8 @@ public struct Tool {
             try rest.finish(maximum: 0)
             try openPanel()
         case "completion": try completion(&rest)
-        case "__ids": // For the completion scripts.
-            for (index, clip) in try store().all(pinnedFirst: false).prefix(100).enumerated() { write("\(index + 1)\t\(Self.printable(String(clip.title.prefix(60))))\n") }
+        case "__ids": // For the completion scripts. The Tab key must not bring up Touch ID.
+            for (index, clip) in try openStore(false).all(pinnedFirst: false).prefix(100).enumerated() { write("\(index + 1)\t\(Self.printable(String(clip.title.prefix(60))))\n") }
         case "help": write(Self.help)
         case _ where Int(command) != nil || command == "last" || command.hasPrefix("id:"):
             var all = Arguments(arguments)
@@ -353,6 +356,8 @@ public struct Tool {
             return clip
         }
     }
+
+    private func store() throws -> ClipStore { try openStore(true) }
 
     private func write(_ text: String) { output(Data(text.utf8)) }
 

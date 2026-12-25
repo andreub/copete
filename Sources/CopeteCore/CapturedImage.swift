@@ -4,7 +4,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// An image ready to be stored: PNG data, a small thumbnail and its size in pixels.
-public struct CapturedImage: Equatable, Sendable {
+public struct CapturedImage: Codable, Equatable, Sendable {
     public let png: Data
     public let thumbnail: Data
     public let width: Int
@@ -39,7 +39,9 @@ public struct CapturedImage: Equatable, Sendable {
         self.thumbnail = thumbnail
     }
 
-    var hash: String {
+    var hash: String { Self.hash(of: png) }
+
+    static func hash(of png: Data) -> String {
         SHA256.hash(data: png).map { String(format: "%02x", $0) }.joined()
     }
 

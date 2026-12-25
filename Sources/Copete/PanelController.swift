@@ -50,6 +50,7 @@ final class PanelController: NSObject, NSWindowDelegate {
     private let preview: ClickPanel
     private var outsideClicks: Any?
     private var closedAt = Date.distantPast
+    private var waitingToUnlock = false
 
     init(model: AppModel) {
         self.model = model
@@ -85,12 +86,24 @@ final class PanelController: NSObject, NSWindowDelegate {
     func toggleAtCursor() {
         if panel.isVisible { return close() }
         let mouse = NSEvent.mouseLocation
-        show(topLeft: mouse, on: NSScreen.screens.first { $0.frame.contains(mouse) })
+        unlockAndShow(topLeft: mouse, on: NSScreen.screens.first { $0.frame.contains(mouse) })
     }
 
     func show(below button: NSStatusBarButton?) {
         guard let window = button?.window else { return toggleAtCursor() }
-        show(topLeft: NSPoint(x: window.frame.minX, y: window.frame.minY - 4), on: window.screen)
+        unlockAndShow(topLeft: NSPoint(x: window.frame.minX, y: window.frame.minY - 4), on: window.screen)
+    }
+
+    /// Touch ID comes before the panel, which would close when macOS takes the keyboard to ask for it.
+    private func unlockAndShow(topLeft: NSPoint, on screen: NSScreen?) {
+        guard model.isLocked else { return show(topLeft: topLeft, on: screen) }
+        guard !waitingToUnlock else { return }
+        waitingToUnlock = true
+        Task {
+            let unlocked = await model.unlock()
+            waitingToUnlock = false
+            if unlocked, !panel.isVisible { show(topLeft: topLeft, on: screen) }
+        }
     }
 
     private func show(topLeft: NSPoint, on screen: NSScreen?) {

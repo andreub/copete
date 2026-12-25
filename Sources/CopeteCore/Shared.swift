@@ -11,6 +11,11 @@ public enum Shared {
     /// Launch argument with the same meaning as `showPanel`.
     public static let showPanelArgument = "--show-panel"
 
+    /// Where the open app gives the history key to the tool.
+    public static let keySocket = folder.appending(path: "key.sock").path
+
+    public static let unlockReason = tr("unlock the clipboard history", "desbloquear el historial del portapapeles")
+
     public static let defaultLimit = 500
 
     /// Remembers which clip is on the pasteboard, so that it can be told later without reading its

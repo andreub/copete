@@ -36,7 +36,7 @@ public struct Clip: Identifiable, Equatable, Sendable {
 }
 
 /// What was read from the pasteboard, before it is stored.
-public struct CapturedClip: Equatable, Sendable {
+public struct CapturedClip: Codable, Equatable, Sendable {
     public var text: String
     public var rtf: Data?
     public var html: Data?

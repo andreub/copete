@@ -22,6 +22,19 @@ Tema Blade Runner, que sigue el modo claro u oscuro del sistema:
 |---|---|
 | ![Panel con el aviso de modo privado](docs/es/private-mode.png) | ![Ventana de ajustes](docs/es/settings.png) |
 
+## Novedades
+
+Los cambios más importantes, el más reciente primero.
+
+### Diciembre de 2026
+
+- **Historial cifrado:** un interruptor nuevo en los ajustes cifra todo lo que guarda Copete. Se desbloquea con Touch ID
+  o tu contraseña una vez, la primera que abres el panel. [Cómo funciona](#cifrado).
+- **Copiar desde una tubería:** `echo prueba | copete` funciona como `pbcopy`, también con imágenes.
+- **Inglés y español:** la app y la línea de órdenes siguen el idioma del Mac.
+- **Línea de órdenes:** `copete` lista, busca, copia y edita tus clips, con autocompletado en zsh, bash y fish.
+- **Tema Blade Runner,** claro u oscuro según el sistema.
+
 ## Instalación
 
 No hay versión compilada: se compila en tu Mac con macOS 14 y Xcode 16 o posteriores.
@@ -96,12 +109,30 @@ escritas. En modo privado, `add` no guarda nada.
   modo se mantiene al reiniciar. Los clips anteriores siguen disponibles.
 - No se guarda lo que otras apps marcan como confidencial o temporal
   ([nspasteboard.org](https://nspasteboard.org)), ni lo que se copia desde las apps excluidas.
-- El historial está **sin cifrar** en `~/Library/Application Support/Copete/clips.sqlite`, en una carpeta
-  que solo puede leer tu usuario.
+- El historial está en `~/Library/Application Support/Copete/clips.sqlite`, en una carpeta que solo puede leer tu
+  usuario. Está **sin cifrar salvo que lo actives** (ver abajo).
 - Mientras editas una imagen hay una copia temporal en la carpeta `Edits`, junto al historial. Se borra al cerrar
   Vista Previa o al salir de Copete.
 - macOS puede pedir permiso para leer el portapapeles. Elige permitirlo siempre en
   Ajustes del Sistema › Privacidad y seguridad.
+
+## Cifrado
+
+Activa «Cifrar el historial» en los ajustes. Cifra lo que ya está guardado y todo lo que copies desde entonces; al
+desactivarlo, se vuelve a guardar sin cifrar. Necesita un Mac con chip de Apple o T2.
+
+- **Desbloqueo:** con Touch ID, Apple Watch o la contraseña del Mac, la primera vez que abres el panel. Sigue
+  desbloqueado hasta que sales de Copete. Lo que copies antes también se guarda, ya cifrado.
+- **Línea de órdenes:** usa la app abierta, así que no vuelve a preguntar. Con la app cerrada, o con firma ad hoc,
+  pregunta en cada orden que necesite el historial. El tabulador nunca pregunta: solo propone clips si la app está
+  desbloqueada.
+- **Qué se cifra:** textos, formato, imágenes, miniaturas, nombres, rutas de archivos y apps de origen (AES-256-GCM).
+  Las fechas, el tamaño de las imágenes, el orden y qué clips están fijados, no.
+- **La clave** la protege el Secure Enclave y no sale del Mac. Si el Mac se estropea o cambias a otro, **el historial no
+  se puede recuperar**, tampoco los clips fijados. Desactiva el cifrado antes de cambiar.
+- **Qué no protege:** el portapapeles en sí, que otras apps pueden leer; el historial mientras está desbloqueado, que
+  cualquier programa de tu usuario puede leer con la orden `copete`; las imágenes abiertas en Vista Previa; y las copias
+  de seguridad anteriores del historial, por ejemplo en Time Machine.
 
 ## Límites
 
@@ -130,7 +161,7 @@ dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu 
 El script firma con tu certificado «Apple Development» si existe (o el de `COPETE_SIGN_IDENTITY`),
 para que macOS recuerde los permisos entre compilaciones.
 
-- `Sources/CopeteCore`: historial (SQLite), captura y reglas de privacidad.
+- `Sources/CopeteCore`: historial (SQLite), captura, reglas de privacidad y cifrado.
 - `Sources/CopeteCLI` y `Sources/copete-cli`: la orden `copete`.
 - `Sources/Copete`: barra de menús, panel, ajustes, atajo y pegado.
 

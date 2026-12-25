@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.start()
 
         if !demo {
+            model.startKeyServer()
             let center = DistributedNotificationCenter.default()
             center.addObserver(self, selector: #selector(readExternalChanges), name: Shared.changed,
                                object: nil, suspensionBehavior: .deliverImmediately)

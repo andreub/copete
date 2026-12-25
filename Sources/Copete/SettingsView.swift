@@ -40,6 +40,11 @@ struct SettingsView: View {
             }
             Section(tr("Privacy", "Privacidad")) {
                 Toggle(tr("Private mode (save nothing)", "Modo privado (no guardar nada)"), isOn: $model.privateMode)
+                Toggle(isOn: Binding(get: { model.encrypted }, set: { model.setEncrypted($0) })) {
+                    Text(tr("Encrypt the history", "Cifrar el historial"))
+                    Text(encryptionNote)
+                }
+                .disabled(model.changingEncryption || (!model.encrypted && !Vault.isAvailable))
                 ForEach(model.excluded, id: \.self) { id in
                     HStack {
                         Text(name(of: id))
@@ -51,10 +56,17 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 560)
+        .frame(width: 460, height: 620)
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
             pasteAllowed = Paster.isAllowed
         }
+    }
+
+    private var encryptionNote: String {
+        Vault.isAvailable || model.encrypted
+            ? tr("Touch ID or your password unlocks it once, the first time you open Copete. Only this Mac can decrypt it: if you change Macs, turn this off first.",
+                 "Se desbloquea con Touch ID o tu contraseña una vez, la primera que abres Copete. Solo este Mac puede descifrarlo: si cambias de Mac, desactívalo antes.")
+            : tr("It needs a Mac with Apple silicon or the T2 chip.", "Necesita un Mac con chip de Apple o T2.")
     }
 
     private func name(of id: String) -> String {

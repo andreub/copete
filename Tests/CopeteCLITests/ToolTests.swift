@@ -14,6 +14,7 @@ import Testing
     var errors = ""
     var notifications = 0
     var panels = 0
+    var mayAsk: [Bool] = []
     var input: Data?
     var terminal = false
     let home = FileManager.default.temporaryDirectory.appending(path: "copete-tests-\(UUID().uuidString)")
@@ -33,7 +34,7 @@ import Testing
     @discardableResult func run(_ arguments: [String]) -> Int32 {
         out = Data()
         errors = ""
-        return Tool(store: { self.store }, pasteboard: pasteboard, defaults: defaults, input: { self.input },
+        return Tool(store: { self.mayAsk.append($0); return self.store }, pasteboard: pasteboard, defaults: defaults, input: { self.input },
                     output: { self.out += $0 }, errorOutput: { self.errors += $0 }, outputIsTerminal: terminal,
                     notifyApp: { self.notifications += 1 }, openPanel: { self.panels += 1 },
                     home: home, environment: environment).run(arguments)
@@ -250,6 +251,9 @@ import Testing
         run("add", "uno: dos\ttres")
         run("__ids")
         #expect(text == "1\tuno: dos tres\n")
+        #expect(mayAsk.last == false) // The Tab key never brings up Touch ID.
+        run("list")
+        #expect(mayAsk.last == true)
         #expect(run("completion", "tcsh") == 2)
         #expect(run("completion") == 2)
     }

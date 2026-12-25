@@ -22,11 +22,28 @@ func openPanel() throws {
     if open.terminationStatus != 0 { throw StoreError(description: tr("could not open Copete", "no se ha podido abrir Copete")) }
 }
 
+nonisolated(unsafe) let defaults = Bundle.main.bundleIdentifier == Shared.bundleID
+    ? UserDefaults.standard : UserDefaults(suiteName: Shared.bundleID) ?? .standard
+
+/// Uses the key of the app if it is open. Otherwise it asks the user.
+func openStore(mayAsk: Bool) throws -> ClipStore {
+    let store = try Shared.openStore()
+    guard store.isLocked, let vault = store.vault else { return store }
+    let limit = defaults.integer(forKey: "limit")
+    let key: HistoryKey
+    switch KeyChannel.request(at: Shared.keySocket, mayAsk: mayAsk) {
+    case .key(let shared): key = shared
+    case .unavailable where mayAsk: key = try vault.unlock(reason: Shared.unlockReason)
+    case .locked, .unavailable: throw UnlockError.cancelled
+    }
+    try store.unlock(with: key, limit: limit > 0 ? limit : Shared.defaultLimit)
+    return store
+}
+
 let tool = Tool(
-    store: Shared.openStore,
+    store: openStore,
     pasteboard: .general,
-    defaults: Bundle.main.bundleIdentifier == Shared.bundleID
-        ? .standard : UserDefaults(suiteName: Shared.bundleID) ?? .standard,
+    defaults: defaults,
     input: { isatty(STDIN_FILENO) == 1 ? nil : FileHandle.standardInput.readDataToEndOfFile() },
     output: { try? FileHandle.standardOutput.write(contentsOf: $0) },
     errorOutput: { try? FileHandle.standardError.write(contentsOf: Data($0.utf8)) },

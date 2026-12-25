@@ -55,13 +55,15 @@ import Testing
         #expect(try clip(id).files == paths)
     }
 
-    @Test func upgradesTheImageFormat() throws {
+    /// Version 1 had no names, and version 2 no encryption.
+    @Test(arguments: [("ALTER TABLE clips DROP COLUMN name;", 1), ("", 2)])
+    func upgradesEarlierFormats(undo: String, version: Int) throws {
         let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).path
         defer { try? FileManager.default.removeItem(atPath: path) }
         do { try ClipStore(path: path).add(CapturedClip(text: "a"), limit: 5) }
-        var db: OpaquePointer? // Back to version 1: the same table without names.
+        var db: OpaquePointer?
         #expect(sqlite3_open(path, &db) == SQLITE_OK)
-        #expect(sqlite3_exec(db, "ALTER TABLE clips DROP COLUMN name; PRAGMA user_version = 1", nil, nil, nil) == SQLITE_OK)
+        #expect(sqlite3_exec(db, "\(undo) ALTER TABLE clips DROP COLUMN secret; DROP TABLE vault; DROP TABLE inbox; PRAGMA user_version = \(version)", nil, nil, nil) == SQLITE_OK)
         sqlite3_close(db)
         #expect(try ClipStore(path: path).all().map(\.text) == ["a"])
     }
