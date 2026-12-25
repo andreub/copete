@@ -1,4 +1,4 @@
-# <img src="docs/logo.png" width="56" align="center" alt=""> Copete
+# <img src="docs/logo.png" width="56" align="absmiddle" alt=""> Copón, copín y... copete
 
 [English](README.md) · **Español**
 
