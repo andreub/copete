@@ -39,11 +39,13 @@ private final class ClickPanel: NSPanel {
 
 @MainActor
 final class PanelController: NSObject, NSWindowDelegate {
-    static let size = NSSize(width: 380, height: 460)
+    static let size = NSSize(width: 440, height: 460)
     static let previewSize = NSSize(width: 420, height: 460)
 
     /// Off only in demos, so that screenshots do not take the keyboard from the app in use.
     var takesKeyboard = true
+
+    var isVisible: Bool { panel.isVisible }
 
     private let model: AppModel
     private let panel: KeyPanel
@@ -76,6 +78,11 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel.onKeyDown = { [weak self] in self?.handle($0) ?? false }
         model.previewChanged = { [weak self] in self?.updatePreview() }
         model.closePanel = { [weak self] in self?.close() }
+        model.unlockPanel = { [weak self] in
+            guard let self else { return }
+            // Touch ID closes the panel: it comes back to the same place.
+            unlockAndShow(topLeft: NSPoint(x: panel.frame.minX, y: panel.frame.maxY), on: panel.screen)
+        }
     }
 
     func toggle(below button: NSStatusBarButton?) {
@@ -230,7 +237,7 @@ final class PanelController: NSObject, NSWindowDelegate {
             return true
         }
         if modifiers == [.command, .shift], event.charactersIgnoringModifiers?.lowercased() == "l", model.encrypted {
-            model.lock()
+            model.toggleLock()
             return true
         }
         // Control-Return is the macOS shortcut for context menus.

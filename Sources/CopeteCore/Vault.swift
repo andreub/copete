@@ -53,8 +53,13 @@ public struct Vault: Equatable, Sendable {
 
     /// Asks the user and waits for the answer: do not call it from the main thread of the app.
     /// macOS shows `reason` after "Copete is trying to".
-    public func unlock(reason: String) throws -> HistoryKey {
+    /// Without `asking`, it only opens vaults made with `requiresUser` off: the Secure Enclave refuses the rest.
+    public func unlock(reason: String, asking: Bool = true) throws -> HistoryKey {
         let context = LAContext()
+        guard asking else {
+            context.interactionNotAllowed = true
+            return try open(with: context)
+        }
         guard let access = SecAccessControlCreateWithFlags(
             nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, [.privateKeyUsage, .userPresence], nil)
         else { throw UnlockError.failed("SecAccessControl") }

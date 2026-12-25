@@ -14,10 +14,11 @@ private final class SettingsWindow: NSWindow {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let demo: Bool
-    private var model: AppModel!
-    private var statusItem: NSStatusItem!
-    private var panel: PanelController!
+    private(set) var model: AppModel!
+    private(set) var statusItem: NSStatusItem!
+    private(set) var panel: PanelController!
     private var hotKey: HotKey?
+    private var contextClicks: ContextClicks?
     private var settingsWindow: NSWindow?
     private var editorWindow: NSWindow?
 
@@ -40,7 +41,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let button = statusItem.button {
             button.target = self
             button.action = #selector(statusItemClicked)
-            button.sendAction(on: [.leftMouseDown, .rightMouseDown])
+            button.sendAction(on: .leftMouseDown)
+            contextClicks = ContextClicks(on: button) { [weak self] in
+                self?.panel.close()
+                self?.showContextMenu()
+            }
         }
         panel = PanelController(model: model)
         model.openSettings = { [weak self] in self?.showSettings() }
@@ -65,6 +70,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.showPanel() }
             }
         }
+
+        #if DEBUG
+        if demo, CommandLine.arguments.contains("--self-test") { return SelfTest.start(self) }
+        #endif
 
         if demo {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
@@ -124,13 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func statusItemClicked() {
-        let event = NSApp.currentEvent
-        if event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true {
-            panel.close()
-            showContextMenu()
-        } else {
-            panel.toggle(below: statusItem.button)
-        }
+        panel.toggle(below: statusItem.button)
     }
 
     private func showContextMenu() {

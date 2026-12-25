@@ -122,8 +122,9 @@ turning it off stores it in the clear again. It needs a Mac with Apple silicon o
 
 - **Unlocking:** with Touch ID, Apple Watch or the password of your Mac, the first time you open the panel. It stays
   unlocked until you lock it or quit Copete. What you copy while it is locked is saved too, already encrypted.
-- **Locking:** ⇧⌘L or the padlock in the panel, *Lock History* when you right-click the icon, or `copete lock`. It hides
-  the history, also from the command line, until you unlock it again. It closes the clip editor without saving, and
+- **Locking:** ⇧⌘L or a padlock in the panel, *Lock History* when you right-click the icon, or `copete lock`. It hides
+  the history, also from the command line, until you unlock it again. From the panel, which stays open, the same key or
+  padlock unlocks it. Locking closes the clip editor without saving, and
   changes made later to an image open in Preview no longer reach its clip. The last thing you copied stays on the
   clipboard.
 - **Command line:** it uses the open app, so it does not ask again. With the app closed, or signed ad hoc, each command
@@ -151,12 +152,13 @@ turning it off stores it in the clear again. It needs a Mac with Apple silicon o
 It needs macOS 14 and Xcode 16 or later.
 
 ```sh
-swift test                 # tests; they use private pasteboards
+swift test                 # tests; they use private pasteboards. One opens the app with sample data for a few seconds
 ./scripts/build-app.sh     # creates dist/Copete.app
 ./scripts/reopen.sh        # closes Copete and opens the last build
 ./scripts/make-icon.sh     # regenerates the icon if you change BirdShape.swift
 dist/Copete.app/Contents/MacOS/Copete --demo   # sample data, without touching your clipboard
 # with --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys|settings-escape, --select=N, --queries=a,b, --no-focus
+# --demo --self-test checks the global shortcut, the menu of the icon and the lock (only in debug builds)
 # COPETE_LANG=en or es forces the language, also in the tests
 ```
 

@@ -125,8 +125,9 @@ desactivarlo, se vuelve a guardar sin cifrar. Necesita un Mac con chip de Apple 
 - **Desbloqueo:** con Touch ID, Apple Watch o la contraseña del Mac, la primera vez que abres el panel. Sigue
   desbloqueado hasta que lo bloqueas o sales de Copete. Lo que copies mientras está bloqueado también se guarda, ya
   cifrado.
-- **Bloqueo:** ⇧⌘L o el candado del panel, «Bloquear historial» con clic derecho en el icono, o `copete lock`. Oculta el
-  historial, también en la terminal, hasta que lo vuelvas a desbloquear. Cierra el editor de clips sin guardar, y los
+- **Bloqueo:** ⇧⌘L o un candado del panel, «Bloquear historial» con clic derecho en el icono, o `copete lock`. Oculta el
+  historial, también en la terminal, hasta que lo vuelvas a desbloquear. Desde el panel, que sigue abierto, lo
+  desbloquea la misma tecla o el mismo candado. Al bloquear se cierra el editor de clips sin guardar, y los
   cambios que hagas después en una imagen abierta en Vista Previa ya no llegan a su clip. Lo último que copiaste sigue
   en el portapapeles.
 - **Línea de órdenes:** usa la app abierta, así que no vuelve a preguntar. Con la app cerrada, o con firma ad hoc,
@@ -155,12 +156,13 @@ desactivarlo, se vuelve a guardar sin cifrar. Necesita un Mac con chip de Apple 
 Requiere macOS 14 y Xcode 16 o posteriores.
 
 ```sh
-swift test                 # pruebas; usan portapapeles privados
+swift test                 # pruebas; usan portapapeles privados. Una abre la app con datos de ejemplo unos segundos
 ./scripts/build-app.sh     # crea dist/Copete.app
 ./scripts/reopen.sh        # cierra Copete y abre la última compilación
 ./scripts/make-icon.sh     # regenera el icono si cambias BirdShape.swift
 dist/Copete.app/Contents/MacOS/Copete --demo   # datos de ejemplo, sin tocar tu portapapeles
 # con --demo: --theme=night, --system=dark, --show=preview|editor|settings|private|menu|click|keys|settings-escape, --select=N, --queries=a,b, --no-focus
+# --demo --self-test comprueba el atajo global, el menú del icono y el bloqueo (solo en compilaciones de desarrollo)
 # COPETE_LANG=en o es fuerza el idioma, también en las pruebas
 ```
 

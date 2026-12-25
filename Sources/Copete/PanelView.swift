@@ -14,16 +14,7 @@ struct PanelView: View {
                 TextField(tr("Search", "Buscar"), text: $model.query)
                     .textFieldStyle(.plain)
                     .focused($searching)
-                if model.encrypted {
-                    Button { model.lock() } label: { HStack(spacing: 4) {
-                        Image(systemName: "lock").foregroundStyle(model.theme.accent)
-                        hint("⇧⌘L")
-                    } }
-                        .buttonStyle(.borderless)
-                        .font(.body)
-                        .help(tr("Lock the history until you unlock it again (⇧⌘L)", "Bloquear el historial hasta que lo vuelvas a desbloquear (⇧⌘L)"))
-                        .accessibilityLabel(tr("Lock the history", "Bloquear el historial"))
-                }
+                if model.encrypted { lockButton.buttonStyle(.borderless).font(.body) }
             }
             .font(.title3)
             .padding(12)
@@ -40,7 +31,11 @@ struct PanelView: View {
                     model.openClipboardPrivacy()
                 }
             }
-            if results.isEmpty {
+            if model.isLocked {
+                ContentUnavailableView(tr("History locked", "Historial bloqueado"), systemImage: "lock.fill",
+                                       description: Text(tr("Unlock it with the padlock or ⇧⌘L", "Desbloquéalo con el candado o ⇧⌘L")))
+                    .frame(maxHeight: .infinity)
+            } else if results.isEmpty {
                 ContentUnavailableView(model.query.isEmpty ? tr("Copy something and it will appear here", "Copia algo y aparecerá aquí") : tr("No results", "Sin resultados"),
                                        systemImage: "list.clipboard")
                     .frame(maxHeight: .infinity)
@@ -97,6 +92,7 @@ struct PanelView: View {
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .help(tr("Private mode: while it is on, nothing you copy is saved (⇧⌘P)", "Modo privado: mientras está activo no se guarda nada de lo que copies (⇧⌘P)"))
+            if model.encrypted { lockButton }
             Button { model.confirmClear() } label: { HStack(spacing: 4) {
                 Image(systemName: "trash").foregroundStyle(model.theme.accent)
                 hint("⇧⌘⌫")
@@ -113,6 +109,17 @@ struct PanelView: View {
         .buttonStyle(.borderless)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+    }
+
+    private var lockButton: some View {
+        let label = model.isLocked ? tr("Unlock the history", "Desbloquear el historial")
+            : tr("Lock the history", "Bloquear el historial")
+        return Button { model.toggleLock() } label: { HStack(spacing: 4) {
+            Image(systemName: model.isLocked ? "lock.open" : "lock").foregroundStyle(model.theme.accent)
+            hint("⇧⌘L")
+        } }
+            .help("\(label) (⇧⌘L)")
+            .accessibilityLabel(label)
     }
 
     private func hint(_ keys: String) -> some View {

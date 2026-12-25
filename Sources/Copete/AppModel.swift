@@ -41,6 +41,7 @@ final class AppModel: ObservableObject {
     var previewChanged: () -> Void = {}
     var openEditor: (Clip) -> Void = { _ in }
     var closeEditor: () -> Void = {}
+    var unlockPanel: () -> Void = {}
 
     static let limits = [50, 100, 250, 500, 1000]
     private static let passwordApps = [
@@ -54,6 +55,8 @@ final class AppModel: ObservableObject {
     private let pasteboard: NSPasteboard
     private let defaults: UserDefaults
     private let thumbnails = NSCache<NSNumber, NSImage>()
+    /// Off only in the self test, which cannot use Touch ID.
+    var vaultRequiresUser = true
     private var unlocking: Task<Bool, Never>?
     private var keyServer: KeyServer?
     private let log = Logger(subsystem: "es.0xf1.copete", category: "app")
@@ -152,15 +155,21 @@ final class AppModel: ObservableObject {
     var isLocked: Bool { store.isLocked }
 
     /// Hides the history until the next unlock, and forgets the key and everything already decrypted.
-    func lock() {
+    func lock(closingPanel: Bool = true) {
         guard store.isEncrypted, !store.isLocked, !changingEncryption else { return }
-        closePanel()
+        previewing = false
+        if closingPanel { closePanel() }
         closeEditor()
         imageEditor.stop() // First, because it takes in the last changes. It also deletes the temporary images.
         store.lock()
         thumbnails.removeAllObjects()
         query = ""
         reload()
+    }
+
+    /// From the panel, which stays open to offer the opposite.
+    func toggleLock() {
+        if isLocked { unlockPanel() } else { lock(closingPanel: false) }
     }
 
     /// Asks for Touch ID if the history is locked. Whoever calls while it is being asked waits for the same answer.
@@ -170,7 +179,9 @@ final class AppModel: ObservableObject {
         let task = Task { () -> Bool in
             do {
                 // It waits for the user: not on the main thread.
-                let key = try await Task.detached { try vault.unlock(reason: Shared.unlockReason) }.value
+                let key = try await Task.detached { [vaultRequiresUser] in
+                    try vault.unlock(reason: Shared.unlockReason, asking: vaultRequiresUser)
+                }.value
                 try store.unlock(with: key, limit: limit)
                 reload()
                 return true
@@ -213,10 +224,11 @@ final class AppModel: ObservableObject {
             defer { changingEncryption = false }
             do {
                 if on {
-                    let (key, vault) = try await Task.detached {
+                    let (key, vault) = try await Task.detached { [vaultRequiresUser] in
                         let key = HistoryKey()
-                        let vault = try Vault(protecting: key)
-                        guard try vault.unlock(reason: tr("encrypt the clipboard history", "cifrar el historial del portapapeles")) == key
+                        let vault = try Vault(protecting: key, requiresUser: vaultRequiresUser)
+                        guard try vault.unlock(reason: tr("encrypt the clipboard history", "cifrar el historial del portapapeles"),
+                                               asking: vaultRequiresUser) == key
                         else { throw UnlockError.unusable("wrong key") }
                         return (key, vault)
                     }.value

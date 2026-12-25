@@ -32,8 +32,12 @@ final class HotKey {
     private static var handlerInstalled = false
     nonisolated(unsafe) private var reference: EventHotKeyRef?
 
-    init?(_ shortcut: Shortcut, action: @escaping () -> Void) {
+    convenience init?(_ shortcut: Shortcut, action: @escaping () -> Void) {
         guard let keys = shortcut.keys else { return nil }
+        self.init(code: keys.code, modifiers: keys.modifiers, action: action)
+    }
+
+    init?(code: Int, modifiers: Int, action: @escaping () -> Void) {
         if !Self.handlerInstalled {
             var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
             let status = InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
@@ -44,7 +48,7 @@ final class HotKey {
             Self.handlerInstalled = true
         }
         let id = EventHotKeyID(signature: 0x434F_5045, id: 1) // "COPE"
-        guard RegisterEventHotKey(UInt32(keys.code), UInt32(keys.modifiers), id,
+        guard RegisterEventHotKey(UInt32(code), UInt32(modifiers), id,
                                   GetApplicationEventTarget(), 0, &reference) == noErr else { return nil }
         Self.action = action
     }
