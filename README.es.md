@@ -12,6 +12,19 @@ Ajustes del Sistema › General › Idioma y región › Aplicaciones.
 
 ![Panel de Copete con la vista previa de una imagen](docs/es/panel.png)
 
+## ✨ Novedades
+
+### Diciembre de 2026
+
+| | |
+|---|---|
+| 🔐 **Historial cifrado** | Un interruptor en los ajustes cifra todo lo que guarda Copete. Se desbloquea una vez, con Touch ID o tu contraseña. [Cómo funciona](#cifrado) |
+| 🔒 **Bloqueo al momento** | Oculta el historial con el candado, <kbd>⇧</kbd><kbd>⌘</kbd><kbd>L</kbd> o `copete lock`, y recupéralo con `copete unlock`. |
+| ⌨️ **Línea de órdenes** | `copete` lista, busca, copia y edita tus clips, con autocompletado en zsh, bash y fish. [Órdenes](#línea-de-órdenes) |
+| 📋 **Copiar desde una tubería** | `echo prueba \| copete` funciona como `pbcopy`, también con imágenes. |
+| 🌍 **Inglés y español** | La app y la línea de órdenes siguen el idioma del Mac. |
+| 🌆 **Tema Blade Runner** | Claro u oscuro, según el sistema. |
+
 ## Capturas
 
 Tema Blade Runner, que sigue el modo claro u oscuro del sistema:
@@ -21,19 +34,6 @@ Tema Blade Runner, que sigue el modo claro u oscuro del sistema:
 | Modo privado | Ajustes |
 |---|---|
 | ![Panel con el aviso de modo privado](docs/es/private-mode.png) | ![Ventana de ajustes](docs/es/settings.png) |
-
-## Novedades
-
-Los cambios más importantes, el más reciente primero.
-
-### Diciembre de 2026
-
-- **Historial cifrado:** un interruptor nuevo en los ajustes cifra todo lo que guarda Copete. Se desbloquea con Touch ID
-  o tu contraseña una vez, la primera que abres el panel, y ⇧⌘L lo vuelve a bloquear. [Cómo funciona](#cifrado).
-- **Copiar desde una tubería:** `echo prueba | copete` funciona como `pbcopy`, también con imágenes.
-- **Inglés y español:** la app y la línea de órdenes siguen el idioma del Mac.
-- **Línea de órdenes:** `copete` lista, busca, copia y edita tus clips, con autocompletado en zsh, bash y fish.
-- **Tema Blade Runner,** claro u oscuro según el sistema.
 
 ## Instalación
 

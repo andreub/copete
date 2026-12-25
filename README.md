@@ -12,6 +12,19 @@ Its name is Spanish for the crest of a bird, like the one in the icon.
 The app and the command line tool are in English and Spanish. They follow the language of your Mac, or the one you
 choose for Copete in System Settings › General › Language & Region › Applications.
 
+## ✨ Changelog
+
+### December 2026
+
+| | |
+|---|---|
+| 🔐 **Encrypted history** | A switch in the settings encrypts everything Copete stores. Touch ID or your password unlocks it once. [How it works](#encryption) |
+| 🔒 **Lock on demand** | Hide the history with the padlock, <kbd>⇧</kbd><kbd>⌘</kbd><kbd>L</kbd> or `copete lock`, and bring it back with `copete unlock`. |
+| ⌨️ **Command line tool** | `copete` lists, searches, copies and edits your clips, with completion in zsh, bash and fish. [Commands](#command-line) |
+| 📋 **Copy from a pipe** | `echo test \| copete` works like `pbcopy`, also with images. |
+| 🌍 **English and Spanish** | The app and the command line tool follow the language of your Mac. |
+| 🌆 **Blade Runner theme** | Light or dark, like the system. |
+
 ## Screenshots
 
 The Blade Runner theme, which follows the light or dark mode of the system:
@@ -21,19 +34,6 @@ The Blade Runner theme, which follows the light or dark mode of the system:
 | Private mode | Settings |
 |---|---|
 | ![Panel with the private mode notice](docs/private-mode.png) | ![Settings window](docs/settings.png) |
-
-## Changelog
-
-The most important changes, newest first.
-
-### December 2026
-
-- **Encrypted history:** a new switch in the settings encrypts everything Copete stores. Touch ID or your password
-  unlocks it once, the first time you open the panel, and ⇧⌘L locks it again. [How it works](#encryption).
-- **Copy from a pipe:** `echo test | copete` works like `pbcopy`, also with images.
-- **English and Spanish:** the app and the command line tool follow the language of your Mac.
-- **Command line tool:** `copete` lists, searches, copies and edits your clips, with completion in zsh, bash and fish.
-- **Blade Runner theme,** light or dark like the system.
 
 ## Installation
 
