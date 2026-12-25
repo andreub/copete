@@ -86,7 +86,7 @@ copete get last                # writes the most recent clip; -o photo.png for a
 git diff | copete add --name "My diff"
 copete pin 2                   # also unpin, rename and delete
 copete private                 # turns private mode on or off; also on, off and status
-copete lock                    # locks an encrypted history
+copete lock                    # locks an encrypted history; copete unlock asks for Touch ID, with the app open
 copete open                    # opens the panel
 copete completion install      # completion with the Tab key
 ```

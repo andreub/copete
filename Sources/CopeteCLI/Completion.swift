@@ -17,6 +17,7 @@ enum Completion {
         ("clear", tr("Delete the history except pinned clips", "Borra el historial menos los clips fijados")),
         ("private", tr("Turn private mode on or off", "Activa o desactiva el modo privado")),
         ("lock", tr("Lock the encrypted history", "Bloquea el historial cifrado")),
+        ("unlock", tr("Unlock the encrypted history", "Desbloquea el historial cifrado")),
         ("open", tr("Open the panel", "Abre el panel de Copete")),
         ("completion", tr("Shell completion", "Autocompletado de la terminal")),
     ]

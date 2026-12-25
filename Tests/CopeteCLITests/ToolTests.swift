@@ -15,6 +15,8 @@ import Testing
     var notifications = 0
     var panels = 0
     var locks = 0
+    var unlocks = 0
+    var refuses = false
     var mayAsk: [Bool] = []
     var input: Data?
     var terminal = false
@@ -38,6 +40,7 @@ import Testing
         return Tool(store: { self.mayAsk.append($0); return self.store }, pasteboard: pasteboard, defaults: defaults, input: { self.input },
                     output: { self.out += $0 }, errorOutput: { self.errors += $0 }, outputIsTerminal: terminal,
                     notifyApp: { self.notifications += 1 }, openPanel: { self.panels += 1 }, lock: { self.locks += 1 },
+                    unlock: { if self.refuses { throw UnlockError.cancelled }; self.unlocks += 1 },
                     home: home, environment: environment).run(arguments)
     }
     var text: String { String(decoding: out, as: UTF8.self) }
@@ -244,6 +247,12 @@ import Testing
         #expect(run("lock") == 0)
         #expect(run("lock", "x") == 2)
         #expect(locks == 1)
+        #expect(run("unlock") == 0)
+        #expect(run("unlock", "x") == 2)
+        #expect(unlocks == 1)
+        refuses = true // For example, Touch ID was cancelled.
+        #expect(run("unlock") == 1)
+        #expect(!errors.isEmpty)
     }
 
     @Test func completionKnowsEveryCommand() {

@@ -88,7 +88,7 @@ copete get last                # escribe el clip más reciente; -o foto.png para
 git diff | copete add --name "Mi diff"
 copete pin 2                   # también unpin, rename y delete
 copete private                 # activa o desactiva el modo privado; también on, off y status
-copete lock                    # bloquea un historial cifrado
+copete lock                    # bloquea un historial cifrado; copete unlock pide la huella, con la app abierta
 copete open                    # abre el panel
 copete completion install      # autocompletado con el tabulador
 ```

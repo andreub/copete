@@ -40,12 +40,27 @@ func openStore(mayAsk: Bool) throws -> ClipStore {
     return store
 }
 
-func lock() throws {
+func requireEncryption() throws {
     guard try Shared.openStore().isEncrypted else {
         throw StoreError(description: tr("the history is not encrypted: turn it on in the settings first", "el historial no está cifrado: actívalo antes en los ajustes"))
     }
+}
+
+func lock() throws {
+    try requireEncryption()
     guard KeyChannel.lock(at: Shared.keySocket) else {
         throw StoreError(description: tr("Copete does not answer: the history may still be unlocked", "Copete no responde: puede que el historial siga desbloqueado"))
+    }
+}
+
+/// The app is what stays unlocked: this program ends and forgets the key.
+func unlock() throws {
+    try requireEncryption()
+    switch KeyChannel.request(at: Shared.keySocket, mayAsk: true) {
+    case .key: break
+    case .locked: throw UnlockError.cancelled
+    case .unavailable:
+        throw StoreError(description: tr("Copete is closed, or signed with another certificate: open its panel to unlock the history", "Copete está cerrado o firmado con otro certificado: abre su panel para desbloquear el historial"))
     }
 }
 
@@ -60,6 +75,7 @@ let tool = Tool(
     notifyApp: { notify(Shared.changed) },
     openPanel: openPanel,
     lock: lock,
+    unlock: unlock,
     home: .homeDirectory,
     environment: ProcessInfo.processInfo.environment)
 exit(tool.run(Array(CommandLine.arguments.dropFirst())))
